@@ -10,14 +10,14 @@
  */
 
 const KEY = "gurbani.studio.v1";
-const PREFS_VERSION = 1;
+const PREFS_VERSION = 2;   // 2: Gurbani Akhar Heavy became the default face
 
 export const DEFAULTS = Object.freeze({
   prefsVersion: PREFS_VERSION,
 
   /* appearance */
   theme: "auto",             // auto | light | sepia | dark | night
-  gurFont: "Sant Lipi",
+  gurFont: "Gurbani Akhar Heavy",
   gurWeight: 400,
   textScale: 1,
   translitScale: 1,
@@ -50,7 +50,7 @@ export const DEFAULTS = Object.freeze({
   projPreset: "black",
   projBg: "#000000",
   projInk: "#FFFFFF",
-  projFont: "Sant Lipi",     // the Gurmukhi face on the projector
+  projFont: "Gurbani Akhar Heavy", // the Gurmukhi face on the projector
   projWeight: 400,           // 400 regular · 500 medium · 700 bold
   projTlScale: 1,            // each stream under the line, relative to the
   projEnScale: 1,            // size the Gurbani was fitted at
@@ -93,7 +93,20 @@ function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { ...DEFAULTS };
-    return { ...DEFAULTS, ...JSON.parse(raw) };
+    const saved = { ...DEFAULTS, ...JSON.parse(raw) };
+    /* Every preference is saved, the default font included - so changing the
+       default alone would change nothing for anyone who has used the app.
+       Someone still on the old default, Sant Lipi, moves to the new one once;
+       anyone who picked another face keeps it. */
+    if ((saved.prefsVersion || 1) < 2) {
+      for (const k of ["gurFont", "projFont"]) {
+        if (saved[k] === "Sant Lipi") saved[k] = DEFAULTS[k];
+      }
+      saved.prefsVersion = PREFS_VERSION;
+      // Written back at once, so what is stored agrees with what is shown.
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* blocked */ }
+    }
+    return saved;
   } catch {
     return { ...DEFAULTS };
   }
@@ -211,7 +224,14 @@ function emit(keys) {
 /* --- applying preferences to the document ------------------------------- */
 const media = window.matchMedia("(prefers-color-scheme: dark)");
 
+/* `ascii: true` marks the Gurbani Akhar faces. They are legacy fonts: the text
+ * they draw is Latin letters ("siq nwmu") mapped to Gurmukhi shapes, so a line
+ * shown in one of them must be given its gurmukhi_ascii text, never Unicode -
+ * see script.js. Everything that is not scripture stays in a Unicode face. */
 export const FONTS = [
+  { value: "Gurbani Akhar Heavy", label: "Gurbani Akhar Heavy", note: "SikhiToTheMax's", ascii: true },
+  { value: "Gurbani Akhar", label: "Gurbani Akhar", note: "Lighter", ascii: true },
+  { value: "Gurbani Akhar Thick", label: "Gurbani Akhar Thick", note: "Bolder", ascii: true },
   { value: "Sant Lipi", label: "Sant Lipi", note: "Built for Gurbani" },
   { value: "Mukta Mahee", label: "Mukta Mahee", note: "Even and modern" },
   { value: "Noto Sans Gurmukhi", label: "Noto Sans", note: "Wide and plain" },
@@ -272,9 +292,23 @@ export function applyTheme() {
   document.documentElement.setAttribute("data-theme", resolveTheme());
 }
 
+export const isAsciiFont = (name) => !!FONTS.find((f) => f.value === name)?.ascii;
+
+/* Two faces at once. --gur-ascii-font draws scripture when the chosen face is
+ * a Gurbani Akhar one; --gur-font draws every other piece of Gurmukhi - the
+ * Punjabi translation, the search echo, the keyboard - which is Unicode and
+ * which an ASCII font would turn to nonsense (its "(" is not a bracket). */
+export function fontVars(name) {
+  const ascii = isAsciiFont(name);
+  return { unicode: `"${ascii ? "Sant Lipi" : name}"`,
+           ascii: `"${ascii ? name : "Gurbani Akhar Heavy"}"` };
+}
+
 export function applyVars() {
   const r = document.documentElement.style;
-  r.setProperty("--gur-font", `"${state.gurFont}"`);
+  const f = fontVars(state.gurFont);
+  r.setProperty("--gur-font", f.unicode);
+  r.setProperty("--gur-ascii-font", f.ascii);
   r.setProperty("--gur-weight", String(state.gurWeight));
   r.setProperty("--reader-scale", String(state.textScale));
   r.setProperty("--translit-scale", String(state.translitScale));

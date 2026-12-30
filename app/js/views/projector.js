@@ -26,9 +26,10 @@
 
 import { el, clear, iconBtn } from "../ui.js";
 import { Icons } from "../icons.js";
-import { store, PROJ_PRESETS, WEIGHTS, FONTS, isDarkColour } from "../store.js";
-import { loadRecord, nameLine } from "../record.js";
-import { toLarivaar, search as runSearch, loadIndex, indexReady, getMeta } from "../data.js";
+import { store, PROJ_PRESETS, WEIGHTS, FONTS, isDarkColour, fontVars } from "../store.js";
+import { loadRecord, nameLine, nameLineAscii } from "../record.js";
+import { setGur, fontSample } from "../script.js";
+import { search as runSearch, loadIndex, indexReady, getMeta } from "../data.js";
 import { baniName } from "../banis-info.js";
 import { KB_ROWS, A2U, LETTER_NAMES, toGurmukhi, toAscii } from "../gurmukhi.js";
 import { offlinePanel } from "./offline-panel.js";
@@ -67,8 +68,9 @@ export function projectorView({ onExit } = {}) {
 
   /* What the screen shows when it is blanked. An empty screen mid-diwan reads
      as a fault; the Name does not. */
-  const blankWord = el("div.pj-blank", { "aria-hidden": "true" },
-                       [el("div.pj-blank-word.gur", { text: "ਵਾਹਿਗੁਰੂ" })]);
+  const blankText = el("div.pj-blank-word.gur");
+  const blankWord = el("div.pj-blank", { "aria-hidden": "true" }, [blankText]);
+  const projFont = () => store.get("projFont");
 
   /* An off-screen twin of the slide, used to measure candidate type sizes
      without the real one flickering through them. */
@@ -155,6 +157,7 @@ export function projectorView({ onExit } = {}) {
     root.setAttribute("aria-hidden", "false");
     document.documentElement.classList.add("projecting");
     paintColours();
+    drawLines(); drawRecent(); drawBanis();   // in the reader's current face
     setSide(store.get("projSideOpen"), { silent: true });
     setTab(store.get("projTab") || "lines", { silent: true });
     /* Take the keyboard. Until this, focus stayed wherever it was in the app
@@ -212,6 +215,7 @@ export function projectorView({ onExit } = {}) {
       type: what.type, id: what.id, title: record.title,
       subtitle: record.subtitle || null,
       gurmukhi: record.gurTitle || nameLine(record),
+      gurmukhiAscii: record.gurTitleAscii || nameLineAscii(record),
     });
 
     const i = target.focusLine != null
@@ -238,7 +242,7 @@ export function projectorView({ onExit } = {}) {
     const p = store.all;
     const line = record.lines[at];
 
-    slideGur.textContent = p.projLarivaar ? toLarivaar(line.gurmukhi) : line.gurmukhi;
+    setGur(slideGur, line.gurmukhi, line.ascii, { font: projFont(), larivaar: p.projLarivaar });
     setLine(slideTl, p.projTranslit && line.translit);
     setLine(slideEn, p.projEn && line.en);
     setLine(slidePa, p.projPa && line.pa);
@@ -336,7 +340,7 @@ export function projectorView({ onExit } = {}) {
 
     let best = 220;
     for (const line of worst) {
-      mGur.textContent = p.projLarivaar ? toLarivaar(line.gurmukhi) : line.gurmukhi;
+      setGur(mGur, line.gurmukhi, line.ascii, { font: projFont(), larivaar: p.projLarivaar });
       setLine(mTl, p.projTranslit && line.translit);
       setLine(mEn, p.projEn && line.en);
       setLine(mPa, p.projPa && line.pa);
@@ -422,7 +426,7 @@ export function projectorView({ onExit } = {}) {
         onclick: () => { showLine(i); handBack(); },
       }, [
         el("span.pj-line-n", { text: String(i + 1) }),
-        el("span.pj-line-gur.gur", { text: line.gurmukhi }),
+        setGur(el("span.pj-line-gur.gur"), line.gurmukhi, line.ascii),
       ]));
     });
     markCurrentLine();
@@ -479,7 +483,7 @@ export function projectorView({ onExit } = {}) {
       baniList.append(el("button.pj-recent", {
         onclick: () => { open({ type: "bani", id: b.bani_id }); handBack(); },
       }, [
-        el("div.pj-recent-gur.gur", { text: b.unicode || "" }),
+        setGur(el("div.pj-recent-gur.gur"), b.unicode || "", b.gurmukhi_ascii),
         el("div.pj-recent-meta", { text: baniName(b) }),
       ]));
     });
@@ -580,7 +584,7 @@ export function projectorView({ onExit } = {}) {
           handBack();
         },
       }, [
-        el("div.pj-result-gur.gur", { text: r.gurmukhi }),
+        setGur(el("div.pj-result-gur.gur"), r.gurmukhi, r.gurmukhi_ascii),
         el("div.pj-result-meta", { text: r.page_no ? `Ang ${r.page_no}` : "" }),
       ]));
     });
@@ -664,7 +668,7 @@ export function projectorView({ onExit } = {}) {
           handBack();
         },
       }, [
-        el("div.pj-recent-gur.gur", { text: h.gurmukhi || h.title || "" }),
+        setGur(el("div.pj-recent-gur.gur"), h.gurmukhi || h.title || "", h.gurmukhiAscii),
         el("div.pj-recent-meta", {
           text: [h.title, ago(h.at)].filter(Boolean).join("   ·   "),
         }),
@@ -723,7 +727,7 @@ export function projectorView({ onExit } = {}) {
           refitWhenLoaded(ft.value);
         },
       }, [
-        el("span.pj-font-sample", { text: "ਸਤਿ ਨਾਮੁ",
+        el("span.pj-font-sample", { text: fontSample(ft.value),
                                      style: { fontFamily: `"${ft.value}"` } }),
         el("span.pj-font-name", { text: ft.label }),
       ]));
@@ -907,11 +911,14 @@ export function projectorView({ onExit } = {}) {
        "the Gurbani being projected", so the panel's own lists stay regular
        and the reader behind is untouched either way. */
     const w = String(store.get("projWeight") || 400);
-    const f = `"${store.get("projFont") || "Sant Lipi"}"`;
+    const f = fontVars(projFont());
     for (const node of [stage, blankWord]) {
       node.style.setProperty("--gur-weight", w);
-      node.style.setProperty("--gur-font", f);
+      node.style.setProperty("--gur-font", f.unicode);         // translations
+      node.style.setProperty("--gur-ascii-font", f.ascii);     // the line itself
     }
+    // ਵਾਹਿਗੁਰੂ, in whichever encoding the projector's face needs
+    setGur(blankText, "ਵਾਹਿਗੁਰੂ", "vwihgurU", { font: projFont() });
     root.style.setProperty("--pj-tl", String(store.get("projTlScale") || 1));
     root.style.setProperty("--pj-en", String(store.get("projEnScale") || 1));
     root.style.setProperty("--pj-pa", String(store.get("projPaScale") || 1));

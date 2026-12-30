@@ -112,22 +112,68 @@ independent vowels and ASCII characters to the single indexed form.
 
 ## Fonts
 
-Gurmukhi is set in **Sant Lipi**, a Unicode face built for Gurbani by the
-Shabad OS project, chosen after rendering the same line in four candidates. It
-draws ੴ as one flowing Ik Onkar where the system faces and Noto show a digit
-and a detached hook, and it places aunkar, dulainkar and tippi without
-crowding them at reading sizes. It is variable, so weight is real rather than
-synthesised, and it is 28 KB.
+Gurbani is set in **Gurbani Akhar Heavy** — the face SikhiToTheMax uses for
+it, found in its stylesheet as `.gurbani-font { font-family: gurmukhi_heavy }`
+and still the same on its new design. Its two siblings, **Gurbani Akhar** and
+**Gurbani Akhar Thick**, are offered too. Copyright Kulbir S. Thind (2001) and
+Sarabveer Singh (2016); no licence is stated in the files, which is the
+project's call to have made.
 
-Mukta Mahee, Noto Sans Gurmukhi and **Tiro Gurmukhi** are offered as
-alternatives. Tiro, by Tiro Typeworks, is the decorative one — a traditional
-book face with a calligraphic stroke — and replaced Anek, which was a fourth
-plain sans and so not much of a choice. It has a single weight, so Medium and
-Bold are synthesised for it. Each face is its own `@font-face` family, so a
-browser downloads only the one in use — picking a font costs 12–33 KB,
-picking none costs nothing. A saved choice of a face that has since been
-removed falls back to Sant Lipi on load rather than to whatever the system
-has.
+### They are not Unicode fonts
+
+The Gurbani Akhar faces contain **no Gurmukhi characters at all**. They are
+legacy "ASCII" fonts: the text is Latin letters — `<> siq nwmu` — and the font
+draws those letters as ੴ ਸਤਿ ਨਾਮੁ. This is the [second encoding](#two-encodings)
+the corpus already keeps, `gurmukhi_ascii`, and it is now published alongside
+the Unicode in every shabad file, every bani file, every bani name and the
+search index.
+
+`js/script.js` decides, per line, which text to draw:
+
+| Face | What goes on screen |
+|---|---|
+| a Gurbani Akhar face | `gurmukhi_ascii`, in `.gur.asc` |
+| anything else | the Unicode, in `.gur` |
+
+Only scripture is drawn that way. Everything else that is Gurmukhi — the
+Punjabi translation, the letters echoed as you search, the on-screen keyboard
+— is Unicode, and stays in a Unicode face (Sant Lipi) even while scripture is
+in Gurbani Akhar: an ASCII font would turn its punctuation into letters. So
+there are two CSS variables, `--gur-ascii-font` for scripture and `--gur-font`
+for the rest.
+
+### What the Latin encoding must never do
+
+Leave the screen as if it were the words.
+
+- **Copying** a selection would put `siq nwmu` on the clipboard. A copy
+  handler swaps every Gurbani Akhar line in the selection for its Unicode;
+  copying three lines gives three lines of real Gurmukhi.
+- **Screen readers** would spell out "s i q". The visible ASCII is hidden from
+  them, and a visually hidden copy of the Unicode is read instead.
+- **Loading** would flash the Latin letters while the font downloads, so these
+  faces are `font-display: block`, preloaded, and precached for offline.
+
+### Coverage
+
+Measured against the whole corpus: 2 of 142,405 lines have no ASCII text, and
+are drawn in Unicode instead. The fonts draw 102 of the 104 characters the ASCII
+text uses; the two they lack — `॥` in two lines and `î` in eleven — fall back to
+Sant Lipi, and `î` is an upstream quirk present in the Unicode text too.
+
+### The Unicode faces
+
+**Sant Lipi**, a Unicode face built for Gurbani by the Shabad OS project, was
+the default until Gurbani Akhar replaced it. It draws ੴ as one flowing Ik
+Onkar where Gurbani Akhar draws ੧ਓ with a detached arc, it is variable (real
+weights, not synthesised), and it is what every non-scripture piece of
+Gurmukhi is set in. Mukta Mahee, Noto Sans Gurmukhi and the calligraphic
+**Tiro Gurmukhi** are also offered. Each face is its own `@font-face` family,
+so a browser downloads only the one in use.
+
+Anyone whose saved preference was the old default, Sant Lipi, was moved to
+Gurbani Akhar Heavy once (`prefsVersion` 2); anyone who had picked another face
+kept it. A saved face that has since been removed falls back to the default.
 
 ## Two traps worth knowing
 

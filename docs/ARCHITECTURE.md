@@ -74,8 +74,8 @@ first visit.
 | | |
 |---|---|
 | `data/processed/gurbani.sqlite` | 394 MB, gitignored, rebuildable |
-| `site/` | ~220 MB across ~13,400 files — the corpus twice, as files and as [offline packs](OFFLINE.md) |
+| `site/` | ~244 MB across ~13,400 files — the corpus twice, as files and as [offline packs](OFFLINE.md) |
 | App source | ~2,300 lines of JS and CSS |
 | Harness | ~2,400 lines of Python, no dependencies |
 | First page load, published | ~40 KB gzipped |
-| Search index, on first search | 4.6 MB gzipped, then cached |
+| Search index, on first search | 6.9 MB gzipped, then cached — it carries each line in [both encodings](GURMUKHI.md#fonts) |

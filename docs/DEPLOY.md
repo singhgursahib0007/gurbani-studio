@@ -57,7 +57,7 @@ The CDN gzips text, so these are wire sizes:
 |---|---|
 | First load | **~40 KB** — shell, four stylesheets, modules, font |
 | Opening a bani or shabad | 2–7 KB, cached after |
-| First search | **4.6 MB** — the index, once, then cached and offline |
+| First search | **6.9 MB** — the index, once, then cached and offline. It was 4.6 MB before each line also carried its Gurbani Akhar encoding |
 
 The index loads only when Search is first used, with real progress, so the
 bani catalogue is instant on a cold visit.
@@ -82,7 +82,7 @@ deployment lands in a fresh shell cache.
 
 The downloaded offline copy is a separate cache, named for the corpus rather
 than the build, and survives deploys. The build publishes it as 44 packs plus
-`data/offline.json`, which is why the site is now ~220 MB rather than 124:
+`data/offline.json`, which is why the site is now ~244 MB rather than 124:
 the corpus is there twice, once as files to read online and once as packs to
 download. Everything about it is in **[OFFLINE](OFFLINE.md)**.
 

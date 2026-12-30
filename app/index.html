@@ -9,6 +9,9 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- The default Gurmukhi face, fetched alongside the CSS rather than after it:
+     it is font-display: block, so until it arrives the Gurbani is invisible. -->
+<link rel="preload" href="fonts/GurbaniAkharHeavy.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/shell.css">
 <link rel="stylesheet" href="css/controls.css">
@@ -27,7 +30,15 @@
     if (p.listWidth) r.setProperty("--list-w", p.listWidth + "px");
     if (p.measure) r.setProperty("--reader-measure", p.measure + "rem");
     if (p.textScale) r.setProperty("--reader-scale", p.textScale);
-    if (p.gurFont) r.setProperty("--gur-font", '"' + p.gurFont + '"');
+    if (p.gurFont) {
+      // Gurbani Akhar faces draw scripture only; other Gurmukhi stays Unicode.
+      // A saved Sant Lipi from before it was replaced as the default is moved
+      // across by the store on load, so treat it the same way here.
+      var f = (p.prefsVersion || 1) < 2 && p.gurFont === "Sant Lipi" ? "Gurbani Akhar Heavy" : p.gurFont;
+      var asc = /^Gurbani Akhar/.test(f);
+      r.setProperty("--gur-font", '"' + (asc ? "Sant Lipi" : f) + '"');
+      r.setProperty("--gur-ascii-font", '"' + (asc ? f : "Gurbani Akhar Heavy") + '"');
+    }
     if (p.gurWeight) r.setProperty("--gur-weight", p.gurWeight);
     var bar = {light:"#F2F4F8", sepia:"#F1E7D3", dark:"#0A1120", night:"#050505"}[t];
     var m = document.createElement("meta");

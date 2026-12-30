@@ -11,7 +11,7 @@ for where it sits.
 ## For the person using it
 
 **Settings → Offline → Download**, or the same control in the projector's
-**Look** tab. About **25 MB** crosses the network; it unpacks to **113 MB** on
+**Look** tab. About **31 MB** crosses the network; it unpacks to **128 MB** on
 the device. A bar shows progress, the sidebar's corner shows the percentage
 while you do other things, and it can be paused and resumed.
 

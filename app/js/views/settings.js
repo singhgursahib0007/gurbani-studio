@@ -9,6 +9,7 @@ import { el, popover, popItem, switchRow, sliderRow, segmented, toast, MOD } fro
 import { Icons } from "../icons.js";
 import { store, DEFAULTS, FONTS, WEIGHTS, THEMES } from "../store.js";
 import { offlinePanel } from "./offline-panel.js";
+import { fontSample } from "../script.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 
@@ -37,7 +38,7 @@ export function openAppearance(anchor) {
       onclick: () => { store.set("gurFont", f.value); refreshTicks(); },
     }, [
       el("div", { style: { flex: "1", minWidth: "0" } }, [
-        el("div.gur", { text: "ਸਤਿ ਨਾਮੁ",
+        el("div.gur", { text: fontSample(f.value),
           style: { fontFamily: `"${f.value}"`, fontSize: "1.15rem", lineHeight: "1.5" } }),
         el("div.sub", { text: `${f.label} · ${f.note}` }),
       ]),
@@ -189,7 +190,9 @@ export function openSettings(anchor) {
                color: "var(--label-3)", lineHeight: "1.5" },
       html: "Built by Gursahib Singh<br>" +
             '<a href="mailto:gursahib99888@gmail.com">gursahib99888@gmail.com</a><br>' +
-            "Texts by the Khalis Foundation and the translators named above.",
+            "Texts by the Khalis Foundation and the translators named above.<br>" +
+            "Gurbani Akhar fonts © Kulbir S. Thind and Sarabveer Singh, " +
+            "as used by SikhiToTheMax. Sant Lipi by Shabad OS.",
     }));
   });
 }

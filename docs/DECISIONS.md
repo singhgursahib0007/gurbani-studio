@@ -266,3 +266,21 @@ whenever the mouse moves, which is always the case when clicking. The test's
 "previous" click landed on Blank, and the screen went dark. The bar moved to
 the top centre, and the test now sweeps every point of both areas for buttons.
 
+## Gurbani Akhar as the default
+
+**A legacy font as the default face.** SikhiToTheMax's Gurbani Akhar Heavy was
+made the default at the user's request, knowing it is not a Unicode font and
+carries no licence. The cost is a second encoding everywhere scripture is
+drawn — the search index grew from 4.6 to 6.9 MB gzipped, the offline copy from
+25 to 31 MB — and the care in [GURMUKHI](GURMUKHI.md#fonts) to keep that
+encoding on the screen only: copying and screen readers still get Unicode.
+
+**Changing a default changes nothing for anyone who has used the app.** Every
+preference is saved, the default font included, so a new default alone would
+have reached only new visitors — not the person who asked for it. A one-time
+migration moves a saved Sant Lipi to Gurbani Akhar Heavy, and writes it back
+at once; anyone who had picked another face keeps it. The first version
+migrated in memory only, so the screen was right and storage said otherwise
+until the next settings change; the test that checked storage, not the screen,
+caught it.
+

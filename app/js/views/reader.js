@@ -12,8 +12,8 @@
 import { el, clear, iconBtn, toast, contextMenu } from "../ui.js";
 import { Icons } from "../icons.js";
 import { store } from "../store.js";
-import { toLarivaar } from "../data.js";
-import { identifyingLine, loadRecord, nameLine } from "../record.js";
+import { identifyingLine, loadRecord, nameLine, nameLineAscii } from "../record.js";
+import { setGur } from "../script.js";
 
 export function readerPane({ onSaveChanged, onToggleList, onImmersive, onProject }) {
   const root = el("div.pane.reader-pane");
@@ -92,6 +92,7 @@ export function readerPane({ onSaveChanged, onToggleList, onImmersive, onProject
       type, id, title: record.title,
       subtitle: record.subtitle || null,
       gurmukhi: record.gurTitle || nameLine(record),
+      gurmukhiAscii: record.gurTitleAscii || nameLineAscii(record),
       focusLine,
     });
     render();
@@ -116,7 +117,7 @@ export function readerPane({ onSaveChanged, onToggleList, onImmersive, onProject
 
     doc.append(el("header.doc-head", {}, [
       record.gurTitle
-        ? el("div.gur", { text: record.gurTitle })
+        ? setGur(el("div.gur"), record.gurTitle, record.gurTitleAscii)
         : el("h1", { text: record.title }),
       record.subtitle && el("div.sub", { text: record.subtitle }),
     ].filter(Boolean)));
@@ -128,9 +129,7 @@ export function readerPane({ onSaveChanged, onToggleList, onImmersive, onProject
       });
       const add = (...n) => box.append(...n.filter(Boolean));
 
-      add(el("div.gur", {
-        text: p.larivaar ? toLarivaar(line.gurmukhi) : line.gurmukhi,
-      }));
+      add(setGur(el("div.gur"), line.gurmukhi, line.ascii, { larivaar: p.larivaar }));
       if (p.transliteration && line.translit) add(el("div.tl", { text: line.translit }));
       if (p.translationEn && line.en)
         add(el("div.tr", { text: line.en }),
@@ -175,7 +174,8 @@ export function readerPane({ onSaveChanged, onToggleList, onImmersive, onProject
   store.subscribe((_s, keys) => {
     if (!record) return;
     if (keys === "*" || ["larivaar", "transliteration", "translationEn",
-      "translationEnAlt", "translationPa", "showAttribution"].some((k) => keys.includes(k))) {
+      "translationEnAlt", "translationPa", "showAttribution", "gurFont"]
+        .some((k) => keys.includes(k))) {
       const y = scroller.scrollTop;
       render();
       scroller.scrollTop = y;
@@ -189,7 +189,8 @@ export function readerPane({ onSaveChanged, onToggleList, onImmersive, onProject
   function lineEntry(line) {
     const base = {
       id: lineKey(line), type: "line",
-      gurmukhi: line.gurmukhi, translit: line.translit || null, en: line.en || null,
+      gurmukhi: line.gurmukhi, gurmukhiAscii: line.ascii || null,
+      translit: line.translit || null, en: line.en || null,
     };
     return type === "bani"
       ? { ...base, baniId: id, seq: line.key, where: record?.title || "" }
@@ -234,6 +235,7 @@ export function readerPane({ onSaveChanged, onToggleList, onImmersive, onProject
       title: record.gurTitle || record.title,
       subtitle: record.subtitle || null,
       gurmukhi: ref?.gurmukhi || "",
+      gurmukhiAscii: ref?.ascii || null,
     });
     updateSaveBtn();
     onSaveChanged?.();

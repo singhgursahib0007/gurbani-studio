@@ -55,7 +55,8 @@
   --translit-scale: 1;
   --translation-scale: 1;
   --reader-align: center;
-  --gur-font: "Sant Lipi";
+  --gur-font: "Sant Lipi";                 /* Unicode Gurmukhi */
+  --gur-ascii-font: "Gurbani Akhar Heavy"; /* scripture, when the face is Gurbani Akhar */
   --gur-weight: 400;
 }
 

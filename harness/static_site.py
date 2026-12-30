@@ -53,8 +53,11 @@ DEFAULT_TRANSLITS = ("en",)
 # spaces removed - verified across all 142,405 lines - so the browser derives
 # it for free. `visraam` (pause markers) is dropped because the reading view
 # does not render them yet; drop this entry when it does.
-_DROP_VERSE_FIELDS = ("gurmukhi_ascii", "first_letters_ascii",
-                      "larivaar_ascii", "larivaar", "visraam")
+# gurmukhi_ascii is KEPT: the default Gurmukhi face, Gurbani Akhar, is a
+# legacy font that draws Latin-encoded text, so every line ships in both
+# encodings - Unicode for copying, searching and every other font, ASCII for
+# Gurbani Akhar. Larivaar is derived in the browser by removing spaces.
+_DROP_VERSE_FIELDS = ("first_letters_ascii", "larivaar_ascii", "larivaar", "visraam")
 
 
 def _slim_verse(v: dict, keep_tr: set[tuple[str, str]], keep_tl: set[str]) -> dict:
@@ -153,7 +156,7 @@ def build_static(out_dir: Path | None = None, include_text: bool = True,
     # -- 3. the search index ----------------------------------------------
     rows = api.query("""
         SELECT verse_id, shabad_id, source_id, page_no, line_no,
-               writer_id, raag_id, first_letters_ascii, gurmukhi
+               writer_id, raag_id, first_letters_ascii, gurmukhi, gurmukhi_ascii
         FROM verses ORDER BY verse_id""")
     with (data / "lines.tsv").open("w", encoding="utf-8") as fh:
         for r in rows:
@@ -162,7 +165,7 @@ def build_static(out_dir: Path | None = None, include_text: bool = True,
                 r["source_id"] or "", str(r["page_no"] or 0),
                 str(r["line_no"] or 0), str(r["writer_id"] or 0),
                 str(r["raag_id"] or 0), _clean(r["first_letters_ascii"]),
-                _clean(r["gurmukhi"]))) + "\n")
+                _clean(r["gurmukhi"]), _clean(r["gurmukhi_ascii"]))) + "\n")
     index_bytes = (data / "lines.tsv").stat().st_size
     print(f"  lines.tsv            {index_bytes / 1e6:,.1f} MB ({len(rows):,} lines)")
 

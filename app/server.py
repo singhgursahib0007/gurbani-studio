@@ -101,7 +101,8 @@ class Api:
             "translators": self.query(
                 "SELECT lang, translator, name, description FROM translators"),
             "banis": self.query(
-                "SELECT bani_id, unicode, english, verse_count FROM banis "
+                "SELECT bani_id, unicode, gurmukhi AS gurmukhi_ascii, english, "
+                "       verse_count FROM banis "
                 "ORDER BY bani_id"),
             "modes": SEARCH_MODES,
             "keyboard": [
@@ -185,7 +186,7 @@ class Api:
         clause = " AND ".join(where)
         sql = f"""
             SELECT v.verse_id, v.shabad_id, v.source_id, v.page_no, v.line_no,
-                   v.gurmukhi, v.first_letters_ascii, v.translit_en,
+                   v.gurmukhi, v.gurmukhi_ascii, v.first_letters_ascii, v.translit_en,
                    w.english AS writer, r.english AS raag,
                    (SELECT text FROM translations t WHERE t.verse_id=v.verse_id
                       AND t.lang='en' AND t.translator='bdb') AS translation_en
@@ -264,7 +265,7 @@ class Api:
         verses = self.query("""
             SELECT seq, is_header, paragraph, exists_sgpc, exists_taksal,
                    exists_medium, exists_buddhadal,
-                   gurmukhi, larivaar, translit_en,
+                   gurmukhi, gurmukhi_ascii, larivaar, translit_en,
                    (SELECT text FROM bani_translations t
                       WHERE t.bani_id = b.bani_id AND t.seq = b.seq
                         AND t.lang = 'en' AND t.translator = 'bdb'

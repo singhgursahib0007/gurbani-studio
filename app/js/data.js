@@ -142,6 +142,7 @@ function readRow(i) {
     raag_id: +c[6],
     first_letters: c[7],
     gurmukhi: c[8] || "",
+    gurmukhi_ascii: c[9] || "",   // for Gurbani Akhar - see script.js
   };
 }
 
@@ -204,6 +205,7 @@ export async function search(query, { mode = "anywhere", limit = 200 } = {}) {
       page_no: r.page_no,
       line_no: r.line_no,
       gurmukhi: r.gurmukhi,
+      gurmukhi_ascii: r.gurmukhi_ascii || "",
       writer: r.writer || null,
       first_letters: r.first_letters_ascii || "",
       matchAt: mode === "start"

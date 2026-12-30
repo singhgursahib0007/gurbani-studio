@@ -54,7 +54,7 @@ rests the screen on **ਵਾਹਿਗੁਰੂ**. See **[PROJECTOR](docs/PROJECT
 <img alt="Projector mode: the Mool Mantar filling the screen, with a glass panel on the right listing every line of Japji Sahib" src="docs/assets/projector-lines.png">
 
 **Works with no connection.** Settings → Offline downloads every shabad, bani
-and the search index — about 25 MB, 113 MB on the device — resumable, checked
+and the search index — about 31 MB, 128 MB on the device — resumable, checked
 against checksums, and kept across updates. Search, reading and projector mode
 then work with the network gone. See **[OFFLINE](docs/OFFLINE.md)**.
 
@@ -122,7 +122,9 @@ The same corpus, designed for a phone:
 
 Texts by the Khalis Foundation and Shabad OS, and the translators named in the
 `translators` table — Prof. Sahib Singh, Manmohan Singh, Dr. Sant Singh Khalsa,
-the Faridkot Teeka commentators, and the SikhNet team. Gurmukhi is set in
+the Faridkot Teeka commentators, and the SikhNet team. Gurbani is set in
+**Gurbani Akhar Heavy**, the face SikhiToTheMax uses (© Kulbir S. Thind and
+Sarabveer Singh), with other Gurmukhi in
 [Sant Lipi](https://github.com/shabados/SantLipi); icons are
 [Phosphor](https://phosphoricons.com).
 
