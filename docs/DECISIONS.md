@@ -251,3 +251,12 @@ from whatever was clicked last makes it browser-dependent.*
 **Refitting on a timer assumed the animation had finished.** A ResizeObserver
 on the stage replaced it — see [PROJECTOR](PROJECTOR.md).
 
+**`scrollIntoView()` scrolls every ancestor, and `overflow: hidden` is still
+scrollable.** Keeping the current line visible in the projector's Lines list
+dragged the whole projector sideways whenever the panel was closed, because the
+closed panel sits just past the edge and `hidden` leaves the box a scroll
+container. Each arrow press slid the stage 393 px left and put the "closed"
+panel back on screen. `overflow: clip`, and lists that scroll only themselves.
+*A test that checks state but not pixels passes while the screen is broken*:
+the earlier ones checked the line number and focus, both correct throughout.
+

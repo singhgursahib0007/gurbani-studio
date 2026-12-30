@@ -252,6 +252,32 @@ the Chrome and the Safari focus behaviour: 36 of 36 pass, where before 12 and
 14 failed. Then again in real, rendering Chrome with trusted mouse and keyboard
 input, through the exact sequence reported: open, close, arrows.
 
+### The third round: the panel came back on every arrow press
+
+Reported, precisely: close the panel, press ↓, and the panel is on screen again
+— while the pull-tab still shows «, the closed state. The keys *were* changing
+the line; what broke was what you saw.
+
+The closed panel is parked just past the right edge with a transform, which
+leaves the projector 400 px of width to scroll into. `overflow: hidden` stops a
+person scrolling it, but it is still a scroll container that the browser can
+scroll. And on every line change the Lines list called `scrollIntoView()` on
+the current row — which scrolls *every* scrollable ancestor to reveal it,
+including the projector itself. So each arrow press slid the whole projector
+393 px left: the Gurbani was cut off, and the "closed" panel was back in view.
+Opening the panel appeared to fix it only because, open, there is nothing to
+scroll into, so the offset snapped back to zero.
+
+Fixed three ways over: the projector is `overflow: clip`, which is not a scroll
+container at all; lists now scroll themselves and nothing else; and focus
+inside the panel never scrolls to reveal itself. The arrow keys move the line
+and nothing else — they never bring the panel back.
+
+Earlier tests missed this because they checked the line number and where focus
+was, not what was drawn. The real-Chrome test now also checks, at every step,
+that the projector has not moved and the Gurbani starts on screen: it fails the
+previous build three times with a 393 px shift, and passes 22 of 22 now.
+
 ## The type refits when the stage really changes size
 
 It used to refit on a fixed 260 ms timer after each open or close, assuming the
