@@ -12,6 +12,7 @@ import { store } from "../store.js";
 import { getMeta, search as runSearch, loadIndex, indexReady, getShabad } from "../data.js";
 import { KB_ROWS, A2U, LETTER_NAMES, toGurmukhi, toAscii } from "../gurmukhi.js";
 import { BANI_INFO, GROUPS, baniName, baniGroup } from "../banis-info.js";
+import { setGur } from "../script.js";
 
 const MIN_LETTERS = 2;   // a desktop keyboard types faster; start sooner
 const SORTS = [
@@ -75,6 +76,8 @@ export function listPane({ onOpen, onToggleSidebar }) {
     if (keys === "*" || keys.includes("saved") || keys.includes("favourites")) {
       if (mode === "saved" || mode === "banis") refresh();
     }
+    // The face decides which encoding each row is drawn in.
+    if (keys !== "*" && keys.includes("gurFont")) refresh();
   });
 
   renderKeyboard();
@@ -220,7 +223,7 @@ export function listPane({ onOpen, onToggleSidebar }) {
           "aria-label": fav ? "Unstar" : "Star",
           onclick: (e) => { e.stopPropagation(); store.toggleFavourite(b.bani_id); },
         }),
-        el("div.row-gur.gur", { text: b.unicode || "" }),
+        setGur(el("div.row-gur.gur"), b.unicode || "", b.gurmukhi_ascii),
         el("div.row-sub", { text: baniName(b) }),
       ]));
     });
@@ -239,7 +242,7 @@ export function listPane({ onOpen, onToggleSidebar }) {
         dataset: { i: String(i), shabad: String(r.shabad_id), verse: String(r.verse_id) },
         onclick: () => select(i, true),
       }, [
-        el("div.row-gur.gur", { text: r.gurmukhi }),
+        setGur(el("div.row-gur.gur"), r.gurmukhi, r.gurmukhi_ascii),
         el("div.row-sub.tl", { text: "" }),
         el("div.row-meta", {}, [
           el("span", { text: r.page_no ? `Ang ${r.page_no}` : "" }),
@@ -283,7 +286,7 @@ export function listPane({ onOpen, onToggleSidebar }) {
         onclick: () => select(i, true),
         oncontextmenu: (e) => { e.preventDefault(); remove(it); },
       }, [
-        el("div.row-gur.gur", { text: it.gurmukhi || it.title || "" }),
+        setGur(el("div.row-gur.gur"), it.gurmukhi || it.title || "", it.gurmukhiAscii),
         el("div.row-meta", {}, [
           el("span", { html: it.type === "line" ? Icons.starFill : Icons.bookFill,
                        style: { display: "flex", width: "13px" } }),

@@ -26,10 +26,11 @@ export function normaliseBani(d) {
   return {
     title: baniEnglish(info),
     gurTitle: info.unicode || null,
+    gurTitleAscii: info.gurmukhi || null,       // the bani's name, for Gurbani Akhar
     subtitle: baniEnglish(info) || null,
     lines: (d.verses || []).map((v, i) => ({
       key: v.seq != null ? v.seq : i,
-      gurmukhi: v.gurmukhi, translit: v.translit_en,
+      gurmukhi: v.gurmukhi, ascii: v.gurmukhi_ascii || null, translit: v.translit_en,
       en: v.translation_en, enAlt: null, pa: v.translation_pu,
       isHeader: !!v.is_header,
     })),
@@ -45,7 +46,8 @@ export function normaliseShabad(d) {
     lines: (d.verses || []).map((v) => {
       const t = v.translation || {};
       return {
-        key: v.verse_id, gurmukhi: v.gurmukhi, translit: v.translit_en,
+        key: v.verse_id, gurmukhi: v.gurmukhi, ascii: v.gurmukhi_ascii || null,
+        translit: v.translit_en,
         en: t.en?.bdb || t.en?.ssk || null, enAlt: t.en?.ms || null,
         pa: t.pu?.ss || null, isHeader: false,
       };
@@ -68,6 +70,7 @@ export function identifyingLine(record) {
 
 /** The same thing as text, for a list row or a history entry. */
 export const nameLine = (record) => identifyingLine(record)?.gurmukhi || "";
+export const nameLineAscii = (record) => identifyingLine(record)?.ascii || "";
 
 /** Fetch and shape in one step. Both fetches are already cached upstream. */
 export async function loadRecord({ type, id }) {

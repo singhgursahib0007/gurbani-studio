@@ -21,7 +21,7 @@
  * and the old one is deleted on activate.
  */
 
-const BUILD = "20261230-212009";
+const BUILD = "20261230-215013";
 const CACHE = `gurbani-studio-${BUILD}`;
 
 /* Paths are relative so this works both at the site root and under a
@@ -38,6 +38,7 @@ const SHELL = [
   "./js/store.js",
   "./js/data.js",
   "./js/offline.js",
+  "./js/script.js",
   "./js/record.js",
   "./js/ui.js",
   "./js/icons.js",
@@ -49,6 +50,9 @@ const SHELL = [
   "./js/views/settings.js",
   "./js/views/projector.js",
   "./js/views/offline-panel.js",
+  "./fonts/GurbaniAkharHeavy.woff2",
+  "./fonts/GurbaniAkhar.woff2",
+  "./fonts/GurbaniAkharThick.woff2",
   "./fonts/SantLipi.woff2",
   "./fonts/MuktaMahee.woff2",
   "./fonts/MuktaMahee-700.woff2",

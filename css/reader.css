@@ -6,8 +6,34 @@
    gives margins rather than a harder read.
    =========================================================================== */
 
-/* Gurmukhi faces. Each is its own family, so a browser downloads only the one
-   in use. Three of the four are variable, so weight is real, not synthesised. */
+/* Gurbani Akhar - SikhiToTheMax's faces, and the default. Copyright Kulbir S.
+   Thind (2001) and Sarabveer Singh (2016). Legacy "ASCII" fonts: they map
+   Latin letters to Gurmukhi shapes and have no Gurmukhi codepoints, so they
+   are only ever given gurmukhi_ascii text (see script.js), never Unicode.
+
+   font-display: block, not swap. With swap the browser paints the fallback
+   first - and the fallback for "siq nwmu" is the Latin letters themselves,
+   flashed at a hall full of people. Block keeps the line invisible for the
+   moment the font takes instead; it is precached, so that moment is short. */
+@font-face {
+  font-family: "Gurbani Akhar Heavy";
+  src: url("../fonts/GurbaniAkharHeavy.woff2") format("woff2");
+  font-display: block;
+}
+@font-face {
+  font-family: "Gurbani Akhar";
+  src: url("../fonts/GurbaniAkhar.woff2") format("woff2");
+  font-display: block;
+}
+@font-face {
+  font-family: "Gurbani Akhar Thick";
+  src: url("../fonts/GurbaniAkharThick.woff2") format("woff2");
+  font-display: block;
+}
+
+/* Unicode Gurmukhi faces. Each is its own family, so a browser downloads only
+   the one in use. Three of the four are variable, so weight is real, not
+   synthesised. */
 @font-face {
   font-family: "Sant Lipi";
   src: url("../fonts/SantLipi.woff2") format("woff2-variations"),
@@ -48,6 +74,19 @@
   font-weight: var(--gur-weight, 400);
   color: var(--gurbani);
   line-height: 1.85;
+}
+
+/* Scripture drawn in a Gurbani Akhar face. The Unicode face follows it in the
+   stack only for the odd real Unicode character inside the ASCII text - a ॥
+   in two lines of the corpus. */
+.gur.asc {
+  font-family: var(--gur-ascii-font, "Gurbani Akhar Heavy"),
+               var(--gur-font, "Sant Lipi"), sans-serif;
+}
+/* The Unicode copy of a Gurbani Akhar line, for screen readers only. */
+.gur-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
 }
 
 /* --- the surface --------------------------------------------------------- */
