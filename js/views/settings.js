@@ -129,6 +129,8 @@ export function openSettings(anchor) {
       ["→ ␣ ⇟", "Next line"],
       ["← ⇞", "Previous line"],
       ["B", "Blank the screen — ਵਾਹਿਗੁਰੂ"],
+      ["Click", "Bottom-left back, bottom-right next"],
+      ["Wheel press", "Next line"],
       ["S", "Show or hide the panel"],
       ["1 – 5", "Lines · Banis · Search · Recent · Look"],
       ["Esc", "Leave projector"],

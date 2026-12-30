@@ -120,7 +120,21 @@ export function projectorView({ onExit } = {}) {
     iconBtn("xmark", "Leave projector  ·  Esc", () => exit(), "pj-ib"),
   ]);
 
-  root.append(stage, blankWord, side, sideToggle, bar);
+  /* Click areas. Invisible by default - this screen is the hall's screen -
+     and drawn only for the operator: a faint chevron where the pointer is,
+     a pulse when a click lands, and a labelled outline on request. They let
+     nothing through themselves (pointer-events: none); clicks are hit-tested
+     against their rectangles, so the CSS that draws them is also the one
+     definition of where they are. */
+  const zone = (cls, icon, label) => el(`div.pj-zone.${cls}`, {}, [
+    el("span.pj-zone-hint", { html: Icons[icon] }),
+    el("span.pj-zone-label", { text: label }),
+  ]);
+  const zonePrev = zone("prev", "chevronLeft", "Previous");
+  const zoneNext = zone("next", "chevronRight", "Next");
+  const zones = el("div.pj-zones", { "aria-hidden": "true" }, [zonePrev, zoneNext]);
+
+  root.append(stage, blankWord, zones, side, sideToggle, bar);
 
   /* --- state -------------------------------------------------------------- */
   let on = false;
@@ -765,6 +779,36 @@ export function projectorView({ onExit } = {}) {
       toggle("Caption at the foot", "projCaption"),
     );
 
+    /* Mouse. Clicking the stage moves between lines, for an operator with a
+       mouse in hand rather than a keyboard. */
+    pane.append(el("div.pj-group-title", { text: "Mouse" }));
+    const how = el("div.pj-note.pj-mouse-note");
+    const describe = () => {
+      how.textContent = !store.get("projClickNav")
+        ? "Off. Clicking the screen does nothing; keys and the panel still work."
+        : store.get("projClickLayout") === "sides"
+          ? "Click the left third to go back, anywhere else to go forward. " +
+            "Pressing the scroll wheel also goes forward."
+          : "Click the bottom-left to go back, the bottom-right to go forward. " +
+            "The middle and the top do nothing, so a stray click cannot skip a line. " +
+            "Pressing the scroll wheel, anywhere, also goes forward.";
+    };
+    describe();
+    pane.append(
+      toggle("Click to change lines", "projClickNav", (v) => {
+        applyMouse(); describe(); if (v) showZones(3000);
+      }),
+      seg("Click areas", [
+        { value: "corners", label: "Bottom corners" },
+        { value: "sides", label: "Left · Right" },
+      ], store.get("projClickLayout"), (v) => {
+        store.set("projClickLayout", v); applyMouse(); describe(); showZones(3000);
+      }),
+      toggle("Hint where the pointer is", "projClickHint", () => applyMouse()),
+      how,
+      el("button.pj-ghost", { text: "Show click areas", onclick: () => showZones(4000) }),
+    );
+
     // The hall is where offline matters most, so the control lives here too,
     // not only in Settings behind the projector.
     pane.append(el("div.pj-group-title", { text: "Offline" }), offlinePanel());
@@ -778,6 +822,8 @@ export function projectorView({ onExit } = {}) {
       ["1 – 5", "Lines · Banis · Search · Recent · Look"],
       ["/", "Jump to search"],
       ["+  −", "Text size"],
+      ["Click", "The click areas — see Mouse, above"],
+      ["Wheel press", "Next line"],
       ["Esc", "Leave projector"],
       ["Esc", "In a search field: clear it, then back to the slides"],
     ].forEach(([k, w]) => pane.append(el("div.pj-keyrow", {}, [
@@ -797,14 +843,15 @@ export function projectorView({ onExit } = {}) {
     return el("label.pj-colour-row", {}, [el("span", { text: label }), input]);
   }
 
-  function toggle(label, key) {
+  function toggle(label, key, onChange) {
     const b = el("button.pj-toggle", {
       role: "switch", "aria-checked": String(!!store.get(key)),
       onclick: () => {
         const next = !store.get(key);
         store.set(key, next);
         b.setAttribute("aria-checked", String(next));
-        layout(); showLine(at);
+        if (onChange) onChange(next);
+        else { layout(); showLine(at); }      // the streams change what fits
       },
     }, [el("span", { text: label }), el("span.pj-switch")]);
     return b;
@@ -848,6 +895,7 @@ export function projectorView({ onExit } = {}) {
   /* ====================================================================== */
 
   function paintColours() {
+    applyMouse();
     const bg = store.get("projBg") || "#000";
     const ink = store.get("projInk") || "#fff";
     root.style.setProperty("--proj-bg", bg);
@@ -960,6 +1008,72 @@ export function projectorView({ onExit } = {}) {
     wakeTimer = setTimeout(() => root.classList.remove("live"), 2400);
   }
   root.addEventListener("mousemove", wake);
+
+  /* --- mouse navigation --------------------------------------------------- */
+  function zoneAt(x, y) {
+    if (!on || !store.get("projClickNav")) return null;
+    for (const [name, node] of [["prev", zonePrev], ["next", zoneNext]]) {
+      const r = node.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return name;
+    }
+    return null;
+  }
+
+  function applyMouse() {
+    root.dataset.clicks = store.get("projClickNav") ? store.get("projClickLayout") : "off";
+    root.classList.toggle("click-hint", !!store.get("projClickHint"));
+  }
+
+  let showTimer = null;
+  function showZones(ms = 4000) {
+    if (!store.get("projClickNav")) return;
+    root.classList.add("show-zones");
+    clearTimeout(showTimer);
+    showTimer = setTimeout(() => root.classList.remove("show-zones"), ms);
+  }
+
+  function pulse(node) {
+    node.classList.remove("pulse");
+    void node.offsetWidth;                 // restart the animation on a quick second click
+    node.classList.add("pulse");
+  }
+
+  root.addEventListener("click", (e) => {
+    if (e.button !== 0) return;
+    // The panel, the control bar and the pull-tab have their own jobs.
+    if (side.contains(e.target) || bar.contains(e.target) || sideToggle.contains(e.target)) return;
+    const z = zoneAt(e.clientX, e.clientY);
+    if (!z) return;                        // the middle does nothing, on purpose
+    step(z === "next" ? 1 : -1);
+    if (store.get("projClickHint")) pulse(z === "next" ? zoneNext : zonePrev);
+  });
+
+  /* Pressing the scroll wheel - a middle click - goes to the next line, from
+     anywhere on the stage: there is nothing to aim at when your finger is on
+     the wheel. Rolling the wheel does NOT change lines; a nudge while reaching
+     for the mouse must not skip one. Same switch as the click areas.
+
+     mousedown is cancelled too, or Windows and Linux start "autoscroll" (the
+     four-way arrow) on a middle press. */
+  const onStage = (e) => !side.contains(e.target) && !bar.contains(e.target) &&
+                          !sideToggle.contains(e.target);
+  root.addEventListener("mousedown", (e) => {
+    if (e.button === 1 && on && store.get("projClickNav") && onStage(e)) e.preventDefault();
+  });
+  root.addEventListener("auxclick", (e) => {
+    if (e.button !== 1 || !on || !store.get("projClickNav") || !onStage(e)) return;
+    e.preventDefault();
+    step(1);
+    if (store.get("projClickHint")) pulse(zoneNext);
+  });
+
+  // Which area the pointer is over, so the hint can appear there and nowhere
+  // else. Cleared when it leaves, so nothing lingers on the projected screen.
+  root.addEventListener("mousemove", (e) => {
+    const z = side.contains(e.target) ? null : zoneAt(e.clientX, e.clientY);
+    if ((root.dataset.hover || "") !== (z || "")) root.dataset.hover = z || "";
+  });
+  root.addEventListener("mouseleave", () => { root.dataset.hover = ""; });
 
   // Clicking the projected line is the universal "give me the keyboard back".
   stage.addEventListener("mousedown", () => handBack());

@@ -144,6 +144,7 @@ html.projecting, html.projecting body { overflow: hidden; }
   transform: translateX(0);
   transition: transform var(--dur) var(--ease);
   will-change: transform;
+  z-index: 3;            /* above the click areas (2), below the bar and pull-tab */
 }
 .proj.side-closed .pj-side { transform: translateX(101%); }
 
@@ -521,8 +522,14 @@ html.projecting, html.projecting body { overflow: hidden; }
 .pj-pull:hover { opacity: 1 !important; background: var(--glass-2); }
 .pj-pull svg { width: 14px; height: 14px; }
 
+/* Top centre of the stage, not the bottom-left corner where it used to sit.
+   With click areas, the bottom-left is "previous" - and a click aimed there
+   landed on this bar's Blank or Leave button instead, so the screen went dark
+   or projector mode closed. The top is a dead zone in the default layout, and
+   nothing else lives there. */
 .pj-bar {
-  position: absolute; left: var(--s-5); bottom: var(--s-5); z-index: 4;
+  position: absolute; top: var(--s-5); z-index: 4;
+  left: calc((100% - var(--proj-side-w, 400px)) / 2);
   display: flex; align-items: center; gap: 2px;
   padding: 3px;
   background: var(--glass);
@@ -530,11 +537,13 @@ html.projecting, html.projecting body { overflow: hidden; }
   backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--hair);
   border-radius: var(--r-full);
-  opacity: 0; transform: translateY(6px);
-  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+  opacity: 0; transform: translate(-50%, -6px);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease),
+              left var(--dur) var(--ease);
   pointer-events: none;
 }
-.proj.live .pj-bar { opacity: 1; transform: none; pointer-events: auto; }
+.proj.side-closed .pj-bar { left: 50%; }
+.proj.live .pj-bar { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .pj-side, .pj-stage, .pj-bar, .pj-pull { transition: none; }
@@ -550,4 +559,108 @@ html.projecting, html.projecting body { overflow: hidden; }
   background: rgba(217, 72, 59, 0.16);
   box-shadow: inset 0 0 0 1px rgba(217, 72, 59, 0.35);
   font-size: var(--t-small); line-height: 1.45;
+}
+
+/* --- click areas -------------------------------------------------------------
+   Where a click on the stage moves between lines. The hall sees this screen,
+   so by default nothing here is visible: a faint chevron appears only where
+   the pointer is and only while it moves, a pulse confirms a click, and the
+   areas are outlined only on request. These rectangles are also what clicks
+   are hit-tested against, so this is the single definition of the areas. */
+.pj-zones {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  right: var(--proj-side-w, 400px);          /* the stage, not under the panel */
+  z-index: 2;
+  pointer-events: none;
+  transition: right var(--dur) var(--ease);
+}
+.proj.side-closed .pj-zones { right: 0; }
+.proj[data-clicks="off"] .pj-zones { display: none; }
+
+.pj-zone { position: absolute; border-radius: var(--r-xl); }
+
+/* Bottom corners: generous, so a wireless mouse need not aim; the middle and
+   the top are dead on purpose, so a stray click cannot skip a line. */
+.proj[data-clicks="corners"] .pj-zone { bottom: 0; width: 38%; height: 45%; }
+.proj[data-clicks="corners"] .pj-zone.prev { left: 0; }
+.proj[data-clicks="corners"] .pj-zone.next { right: 0; }
+
+/* Left · Right: the e-reader convention - a strip to go back, the rest forward. */
+.proj[data-clicks="sides"] .pj-zone { top: 0; bottom: 0; }
+.proj[data-clicks="sides"] .pj-zone.prev { left: 0; width: 33%; }
+.proj[data-clicks="sides"] .pj-zone.next { right: 0; width: 67%; }
+
+.pj-zone-hint {
+  position: absolute;
+  width: 54px; height: 54px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--proj-ink);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  opacity: 0; transform: scale(0.92);
+  transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+}
+.pj-zone-hint svg { width: 24px; height: 24px; }
+.proj[data-clicks="corners"] .pj-zone-hint { bottom: 9vh; }
+.proj[data-clicks="corners"] .prev .pj-zone-hint { left: 3vw; }
+.proj[data-clicks="corners"] .next .pj-zone-hint { right: 3vw; }
+.proj[data-clicks="sides"] .pj-zone-hint { top: 50%; margin-top: -27px; }
+.proj[data-clicks="sides"] .prev .pj-zone-hint { left: 2vw; }
+.proj[data-clicks="sides"] .next .pj-zone-hint { right: 2vw; }
+
+/* The hint: only with the setting on, only while the pointer moves, and only
+   in the area it is over. */
+.proj.click-hint.live[data-hover="prev"] .pj-zone.prev .pj-zone-hint,
+.proj.click-hint.live[data-hover="next"] .pj-zone.next .pj-zone-hint {
+  opacity: 0.55; transform: none;
+}
+
+/* A click landed. */
+.pj-zone.pulse .pj-zone-hint { animation: pj-pulse 420ms var(--ease-out); }
+@keyframes pj-pulse {
+  0%   { opacity: 0.95; transform: scale(1.12); }
+  100% { opacity: 0;    transform: scale(1); }
+}
+
+/* "Show click areas": outlined and labelled, for a few seconds. */
+.pj-zone-label {
+  position: absolute; left: 0; right: 0; top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: clamp(12px, 1.2vw, 18px); font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--proj-ink);
+  opacity: 0; transition: opacity 240ms var(--ease);
+}
+.pj-zone { transition: background 240ms var(--ease), box-shadow 240ms var(--ease); }
+.proj.show-zones .pj-zone {
+  background: color-mix(in srgb, var(--proj-ink) 9%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--proj-ink) 40%, transparent);
+}
+.proj.show-zones .pj-zone-label { opacity: 0.85; }
+.proj.show-zones .pj-zone-hint { opacity: 0.7; transform: none; }
+
+/* The pointer itself: a hand over an area, and gone once it rests, so it is
+   not left parked over the Gurbani on the screen. */
+.proj.live:is([data-hover="prev"], [data-hover="next"]) .pj-stage { cursor: pointer; }
+.proj:not(.live) .pj-stage { cursor: none; }
+.pj-stage { -webkit-user-select: none; user-select: none; }
+
+/* A quiet secondary button in the panel. */
+.pj-ghost {
+  margin: 4px var(--s-4) var(--s-2);
+  padding: 6px 14px;
+  border-radius: var(--r-full);
+  font-size: var(--t-small); font-weight: 600;
+  color: var(--proj-ink);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  transition: background var(--dur-fast) var(--ease);
+}
+.pj-ghost:hover { background: var(--glass-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pj-zone.pulse .pj-zone-hint { animation: none; }
+  .pj-zones { transition: none; }
 }
