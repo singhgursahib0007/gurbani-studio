@@ -252,6 +252,21 @@ export function projectorView({ onExit } = {}) {
    * clicker must work again. Without this, focus stayed in the search field
    * after a pick, and every arrow moved a text caret nobody could see.
    */
+  /* Bring a row into view inside its own list, and move nothing else.
+   * scrollIntoView() scrolls every scrollable ancestor to reveal the row -
+   * including the projector itself when the row sits in the closed, off-screen
+   * panel. That is how the stage came to slide sideways on each arrow press. */
+  function revealIn(list, row) {
+    if (!row) return;
+    const l = list.getBoundingClientRect(), r = row.getBoundingClientRect();
+    if (r.top < l.top) list.scrollTop -= l.top - r.top;
+    else if (r.bottom > l.bottom) list.scrollTop += r.bottom - l.bottom;
+  }
+
+  /* Belt and braces with overflow: clip. If anything ever does scroll the
+   * projector, put it back. */
+  const unscroll = () => { if (root.scrollLeft || root.scrollTop) root.scrollTo(0, 0); };
+
   function handBack() {
     const a = document.activeElement;
     if (a && a !== root && root.contains(a)) a.blur?.();
@@ -337,6 +352,7 @@ export function projectorView({ onExit } = {}) {
     // the browser.
     if (!open) handBack();
     root.classList.toggle("side-closed", !open);
+    unscroll();
     sideToggle.innerHTML = open ? Icons.caretsRight : Icons.caretsLeft;
     sideToggle.setAttribute("aria-label", open ? "Hide the panel  ·  S" : "Show the panel  ·  S");
     sideToggle.title = sideToggle.getAttribute("aria-label");
@@ -360,7 +376,7 @@ export function projectorView({ onExit } = {}) {
     [...tabStrip.children].forEach((b) =>
       b.setAttribute("aria-selected", String(b.dataset.tab === id)));
     Object.entries(panes).forEach(([k, node]) => { node.hidden = k !== id; });
-    if (id === "search" && !silent) setTimeout(() => qInput.focus(), 30);
+    if (id === "search" && !silent) setTimeout(() => qInput.focus({ preventScroll: true }), 30);
     if (id === "recent") drawRecent();
     if (id === "banis") drawBanis();
     if (id === "lines") markCurrentLine();
@@ -401,7 +417,7 @@ export function projectorView({ onExit } = {}) {
   function markCurrentLine() {
     const rows = linesList.children;
     for (const r of rows) r.setAttribute("aria-current", String(+r.dataset.i === at));
-    rows[at]?.scrollIntoView({ block: "nearest" });
+    revealIn(linesList, rows[at]);
   }
 
   /* --- Banis ---------------------------------------------------------------
@@ -566,7 +582,7 @@ export function projectorView({ onExit } = {}) {
       const next = Math.max(0, Math.min(rows.length - 1,
         (cur < 0 ? 0 : cur) + (e.key === "ArrowDown" ? 1 : -1)));
       rows.forEach((n, i) => n.setAttribute("aria-selected", String(i === next)));
-      rows[next].scrollIntoView({ block: "nearest" });
+      revealIn(qResults, rows[next]);
     } else if (e.key === "Enter") {
       e.preventDefault(); e.stopPropagation();
       (rows[cur < 0 ? 0 : cur])?.click();
@@ -592,7 +608,7 @@ export function projectorView({ onExit } = {}) {
     KB_ROWS.flat().forEach((ch) => {
       grid.append(el("button.pj-key", {
         title: `${LETTER_NAMES[ch] || ch} — the “${ch}” key`,
-        onclick: () => { qInput.value += A2U[ch] || ch; normaliseField(); runQuery(); qInput.focus(); },
+        onclick: () => { qInput.value += A2U[ch] || ch; normaliseField(); runQuery(); qInput.focus({ preventScroll: true }); },
       }, [
         el("span.pj-key-g.gur", { text: A2U[ch] || ch }),
         el("span.pj-key-a", { text: ch }),
@@ -601,12 +617,12 @@ export function projectorView({ onExit } = {}) {
     const back = el("button.pj-key.pj-key-wide", {
       title: "Delete the last letter",
       onclick: () => {
-        qInput.value = qInput.value.slice(0, -1); runQuery(); qInput.focus();
+        qInput.value = qInput.value.slice(0, -1); runQuery(); qInput.focus({ preventScroll: true });
       },
     }, [el("span.pj-key-a", { text: "⌫" })]);
     const clr = el("button.pj-key.pj-key-wide", {
       title: "Clear",
-      onclick: () => { qInput.value = ""; runQuery(); qInput.focus(); },
+      onclick: () => { qInput.value = ""; runQuery(); qInput.focus({ preventScroll: true }); },
     }, [el("span.pj-key-a", { text: "clear" })]);
     qKeys.append(grid, el("div.pj-keys-row", {}, [back, clr]));
   }
@@ -876,7 +892,7 @@ export function projectorView({ onExit } = {}) {
     const mod = e.metaKey || e.ctrlKey;
 
     if (mod && e.key.toLowerCase() === "k") {
-      e.preventDefault(); setTab("search"); qInput.focus(); qInput.select(); return true;
+      e.preventDefault(); setTab("search"); qInput.focus({ preventScroll: true }); qInput.select(); return true;
     }
     if (e.key === "Escape") { e.preventDefault(); exit(); return true; }
     if (typing && !SLIDE_KEYS.has(e.key)) return true;
@@ -901,7 +917,7 @@ export function projectorView({ onExit } = {}) {
     if (k === "b") { e.preventDefault(); toggleBlank(); return true; }
     if (k === "s") { e.preventDefault(); setSide(root.classList.contains("side-closed")); return true; }
     if (k === "l") { e.preventDefault(); store.toggle("projLarivaar"); layout(); showLine(at); buildLook(); return true; }
-    if (k === "/") { e.preventDefault(); setTab("search"); qInput.focus(); return true; }
+    if (k === "/") { e.preventDefault(); setTab("search"); qInput.focus({ preventScroll: true }); return true; }
     if (k === "f") {
       e.preventDefault();
       if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});

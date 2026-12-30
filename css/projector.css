@@ -14,7 +14,15 @@
   position: fixed; inset: 0; z-index: 120;
   background: var(--proj-bg, #000);
   color: var(--proj-ink, #fff);
+  /* clip, not just hidden. "hidden" stops the user scrolling but leaves the
+     box a scroll container that scripts and the browser can still scroll -
+     and the closed panel, parked just past the right edge, gave it 400 px to
+     scroll into. scrollIntoView() on the current line in the Lines list did
+     exactly that on every arrow press: the whole projector slid left, the
+     Gurbani was cut off and the "closed" panel was back on screen. "clip"
+     makes it not a scroll container at all. hidden stays as the fallback. */
   overflow: hidden;
+  overflow: clip;
   /* Furniture alphas, flipped by data-lum so the glass reads on any ground. */
   --glass: rgba(255, 255, 255, 0.07);
   --glass-2: rgba(255, 255, 255, 0.12);
