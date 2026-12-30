@@ -62,6 +62,10 @@ export const DEFAULTS = Object.freeze({
   projPa: false,
   projLarivaar: false,
   projCaption: true,         // the small "Ang 917 · 12 of 40" line
+  projClickNav: true,        // click the stage to change lines
+  projClickLayout: "corners",// corners: bottom-left back, bottom-right next
+                             // sides:   left third back, the rest next
+  projClickHint: true,       // a faint ‹ › where the pointer is, and a pulse on click
   projSideOpen: true,
   projSideWidth: 400,
   projTab: "lines",

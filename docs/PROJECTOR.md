@@ -45,6 +45,8 @@ all of them advance.
 | `L` | Larivaar |
 | `F` | Browser full screen |
 | `Esc` | Leave projector mode — or, in a search field, clear it; again, back to the slides |
+| Click bottom-left / bottom-right | Previous / next line — see [Mouse](#mouse) |
+| Press the scroll wheel | Next line, from anywhere on the stage |
 
 **`B` is not decoration.** Between shabads, during ardaas, when someone walks
 in front of the beam — a presenter needs one key that makes the screen go away
@@ -81,6 +83,41 @@ same width and wrapping the same way, binary-searched over eleven steps.
 > box, not its content box. It measured wider than the real slide could ever
 > be, approved sizes that then overflowed the bottom of the screen, and did it
 > invisibly. The fix is to set its width from JS to the measured content width.
+
+## Mouse
+
+For an operator with a mouse in hand rather than a keyboard. **Look → Mouse**.
+
+- **Click areas.** By default, the bottom-left of the stage goes back and the
+  bottom-right goes forward — each 38% of the width and 45% of the height, so
+  a wireless mouse need not aim. The middle and the top do nothing, on
+  purpose: a stray click must not skip a line. The other layout, **Left ·
+  Right**, is the e-reader convention: the left third goes back, anywhere else
+  forward. The areas are the stage only; the panel is never under them.
+- **Pressing the scroll wheel** goes forward from anywhere on the stage —
+  there is nothing to aim at with a finger on the wheel. *Rolling* it does
+  nothing, so a nudge while reaching for the mouse cannot skip a line. On
+  Windows and Linux the middle press is also stopped from starting autoscroll.
+- **Invisible to the hall.** This screen is the hall's screen, so the areas
+  are not drawn. A faint ‹ or › appears only where the pointer is and only
+  while it moves; a click makes it pulse once so the operator knows it
+  landed. Both can be switched off. The pointer itself hides once it rests.
+- **Show click areas** outlines and labels both for four seconds. Changing the
+  layout, or switching the feature on, does the same, so the new shape is seen
+  once.
+- One switch, **Click to change lines**, turns all of it off — clicks and the
+  wheel — and is remembered.
+
+The areas are drawn by CSS and clicks are hit-tested against those same
+rectangles, so there is one definition of where they are, not two that could
+drift apart.
+
+**The control bar moved because of this.** It used to sit in the bottom-left
+corner — inside "previous". A click aimed at going back landed on its Blank
+or Leave button instead, so the screen went dark or projector mode closed. It
+now sits at the top centre of the stage, a dead zone in the default layout. A
+test sweeps both click areas with the pointer active and fails if any point in
+them is a button.
 
 ## The panel
 

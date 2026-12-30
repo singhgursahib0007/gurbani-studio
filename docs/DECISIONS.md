@@ -260,3 +260,9 @@ panel back on screen. `overflow: clip`, and lists that scroll only themselves.
 *A test that checks state but not pixels passes while the screen is broken*:
 the earlier ones checked the line number and focus, both correct throughout.
 
+**Click areas need clear ground.** Adding click-to-navigate put "previous" in
+the bottom-left — where the projector's own control bar already lived, visible
+whenever the mouse moves, which is always the case when clicking. The test's
+"previous" click landed on Blank, and the screen went dark. The bar moved to
+the top centre, and the test now sweeps every point of both areas for buttons.
+
