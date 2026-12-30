@@ -235,3 +235,19 @@ it is missing. So merely opening Settings left an empty cache behind for
 people who had never downloaded anything, and Remove was undone by the status
 check that followed it. Progress is now read only from a cache that
 `caches.has()` says exists.
+
+**The projector's arrows depended on which browser you used.** After the
+first keyboard fix, whether ← and → moved the slides still depended on where
+focus happened to sit — and Chrome moves focus to a clicked button while Safari
+and Firefox on the Mac do not. Entering projector mode left focus in the app
+behind it ("Search banis", focused on page load), where it was invisible and
+still counted as typing, and the panel's search field kept ← and → for its
+caret. Tested as a matrix of starting focus × ways to open and close × both
+browsers' focus behaviour: 12 and 14 of 36 failed. Entering now takes focus,
+fields that cannot be seen never count as typing, and ← → ⇞ ⇟ always reach the
+slides. *A keyboard-driven mode must own its keys outright; inheriting them
+from whatever was clicked last makes it browser-dependent.*
+
+**Refitting on a timer assumed the animation had finished.** A ResizeObserver
+on the stage replaced it — see [PROJECTOR](PROJECTOR.md).
+

@@ -44,7 +44,7 @@ all of them advance.
 | `+` `−` | Text size |
 | `L` | Larivaar |
 | `F` | Browser full screen |
-| `Esc` | Leave projector mode |
+| `Esc` | Leave projector mode — or, in a search field, clear it; again, back to the slides |
 
 **`B` is not decoration.** Between shabads, during ardaas, when someone walks
 in front of the beam — a presenter needs one key that makes the screen go away
@@ -225,6 +225,40 @@ trusting each browser's idea of what happens to focus inside an inert subtree
 projected line is the universal way to get the keyboard back. And `⇞` `⇟` —
 what a clicker sends — reach the slides even while a field has focus, since
 they do nothing in a one-line field anyway.
+
+### And it does not depend on what has focus
+
+The fix above was not enough, and the second round of this bug shows why.
+Whether the arrows worked still depended on *where keyboard focus happened to
+be*, and that differs by browser: Chrome moves focus to a button you click,
+Safari and Firefox on the Mac do not. Two places held it without anyone seeing:
+
+- **The app behind the projector.** "Search banis" is focused when the page
+  loads, and entering projector mode never took focus from it. In Safari the
+  arrows then went into an invisible text box whenever the panel was open, and
+  `S` typed an "s" into it instead of closing the panel.
+- **The panel's own search field.** Even visible, it took ← and → for its text
+  caret, so after typing a search the arrows did not move the slides.
+
+So now: entering projector mode takes the keyboard; a text field in the app
+behind never counts as typing, because it cannot be seen; and **← → ⇞ ⇟ always
+move the slides**, even from inside the search field — which loses nothing,
+since the field redraws its letters and puts the caret at the end on every
+keystroke anyway. In a field, `Esc` clears it, and `Esc` again hands the
+keyboard back to the slides, so `S`, `B` and the number keys work at once.
+
+Tested as a matrix — three starting focuses, six ways to open and close, both
+the Chrome and the Safari focus behaviour: 36 of 36 pass, where before 12 and
+14 failed. Then again in real, rendering Chrome with trusted mouse and keyboard
+input, through the exact sequence reported: open, close, arrows.
+
+## The type refits when the stage really changes size
+
+It used to refit on a fixed 260 ms timer after each open or close, assuming the
+slide animation would be over by then. A busy or background window runs timers
+while animations stall, and the type was then fitted to the wrong width and
+could run off the bottom. A `ResizeObserver` on the stage now refits once its
+size has actually settled, which also covers window resizes and full screen.
 
 ## A trap: a panel moved by `transform` is still there
 

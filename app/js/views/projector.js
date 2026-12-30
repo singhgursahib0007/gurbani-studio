@@ -34,6 +34,14 @@ import { KB_ROWS, A2U, LETTER_NAMES, toGurmukhi, toAscii } from "../gurmukhi.js"
 import { offlinePanel } from "./offline-panel.js";
 
 const MIN_LETTERS = 2;
+
+/* Keys that always move the slides, even while a text field in the panel has
+ * the cursor. A presentation clicker sends one of these, and an operator who
+ * has just picked a shabad expects → to move to the next line, not to move a
+ * text caret in a search box. Nothing is lost: the search field redraws its
+ * letters and puts the caret at the end on every keystroke anyway, so there
+ * is no mid-word editing for ← and → to do. Space stays with the field. */
+const SLIDE_KEYS = new Set(["ArrowLeft", "ArrowRight", "PageUp", "PageDown"]);
 const TABS = [
   { id: "lines",  label: "Lines",  icon: "list",    key: "1" },
   { id: "banis",  label: "Banis",  icon: "book",    key: "2" },
@@ -135,6 +143,12 @@ export function projectorView({ onExit } = {}) {
     paintColours();
     setSide(store.get("projSideOpen"), { silent: true });
     setTab(store.get("projTab") || "lines", { silent: true });
+    /* Take the keyboard. Until this, focus stayed wherever it was in the app
+       behind the projector - usually the "Search banis" field, which is
+       focused when the page loads - and the arrow keys went into a text box
+       nobody could see. Whether they then worked depended on the panel state
+       and on the browser, which is why it looked random. */
+    handBack();
     wake();
 
     /* Deliberately not awaited. Full screen is a nicety that the browser may
@@ -330,10 +344,10 @@ export function projectorView({ onExit } = {}) {
        still focusable. `inert` is what actually takes it out of reach, so
        nothing inside it can pull itself back into view. */
     side.inert = !open;
+    if (open && !root.contains(document.activeElement)) handBack();
     if (!silent) { store.set("projSideOpen", !!open); wake(); }
-    // The stage narrows, so the fitted size is no longer the right one. Wait
-    // for the slide transition to finish before measuring against it.
-    setTimeout(layout, 260);
+    // The stage narrows or widens, so the fitted size is no longer right. The
+    // ResizeObserver below refits once the stage has actually settled.
   }
 
   function setTab(id, { silent } = {}) {
@@ -400,10 +414,11 @@ export function projectorView({ onExit } = {}) {
     placeholder: "Filter banis", "aria-label": "Filter banis",
     oninput: () => drawBanis(),
     onkeydown: (e) => {
-      if (e.key === "Escape" && baniFilter.value) {
+      if (SLIDE_KEYS.has(e.key)) return;     // to the slideshow
+      if (e.key === "Escape") {
         e.preventDefault(); e.stopPropagation();
-        baniFilter.value = ""; drawBanis();
-      } else if (e.key !== "Escape") e.stopPropagation();
+        if (baniFilter.value) { baniFilter.value = ""; drawBanis(); } else handBack();
+      } else e.stopPropagation();
     },
   });
   const baniList = el("div.pj-list");
@@ -542,9 +557,7 @@ export function projectorView({ onExit } = {}) {
   }
 
   function onQueryKey(e) {
-    // Page up/down do nothing in a one-line field, and they are what a
-    // presentation clicker sends. Let them through to the slideshow.
-    if (e.key === "PageDown" || e.key === "PageUp") return;
+    if (SLIDE_KEYS.has(e.key)) return;       // to the slideshow - see SLIDE_KEYS
     const rows = [...qResults.querySelectorAll(".pj-result")];
     const cur = rows.findIndex((n) => n.getAttribute("aria-selected") === "true");
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -559,7 +572,9 @@ export function projectorView({ onExit } = {}) {
       (rows[cur < 0 ? 0 : cur])?.click();
     } else if (e.key === "Escape") {
       e.preventDefault(); e.stopPropagation();
-      if (qInput.value) { qInput.value = ""; runQuery(); } else qInput.blur();
+      // A second Esc leaves the field entirely and gives the keyboard back to
+      // the slides, so S, B and the number keys work again at once.
+      if (qInput.value) { qInput.value = ""; runQuery(); } else handBack();
     } else {
       // Everything else typed in the field belongs to the field, not to the
       // slideshow: space must be able to be a space.
@@ -740,7 +755,7 @@ export function projectorView({ onExit } = {}) {
 
     pane.append(el("div.pj-group-title", { text: "Keys" }));
     [
-      ["→  ␣  ⇟", "Next line"],
+      ["→  ␣  ⇟", "Next line — even while typing in search"],
       ["←  ⇞", "Previous line"],
       ["B", "Blank the screen — ਵਾਹਿਗੁਰੂ"],
       ["S", "Show or hide this panel"],
@@ -748,6 +763,7 @@ export function projectorView({ onExit } = {}) {
       ["/", "Jump to search"],
       ["+  −", "Text size"],
       ["Esc", "Leave projector"],
+      ["Esc", "In a search field: clear it, then back to the slides"],
     ].forEach(([k, w]) => pane.append(el("div.pj-keyrow", {}, [
       el("span", { text: w }),
       el("span.pj-kbd", { text: k }),
@@ -853,14 +869,17 @@ export function projectorView({ onExit } = {}) {
     const t = e.target;
     const textual = t.tagName === "TEXTAREA" ||
       (t.tagName === "INPUT" && /^(search|text|)$/.test(t.type || ""));
-    const typing = textual && !root.classList.contains("side-closed");
+    // A field in the app *behind* the projector is never typing: it cannot be
+    // seen, so a key aimed at it is a key meant for the slides.
+    const typing = textual && side.contains(t) &&
+                   !root.classList.contains("side-closed");
     const mod = e.metaKey || e.ctrlKey;
 
     if (mod && e.key.toLowerCase() === "k") {
       e.preventDefault(); setTab("search"); qInput.focus(); qInput.select(); return true;
     }
     if (e.key === "Escape") { e.preventDefault(); exit(); return true; }
-    if (typing && e.key !== "PageDown" && e.key !== "PageUp") return true;
+    if (typing && !SLIDE_KEYS.has(e.key)) return true;
 
     switch (e.key) {
       case "ArrowRight": case "ArrowDown": case "PageDown": case " ":
@@ -952,11 +971,28 @@ export function projectorView({ onExit } = {}) {
     document.addEventListener("mouseup", up);
   });
 
-  window.addEventListener("resize", () => {
-    if (!on) return;
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => layout(), 120);
-  });
+  /* Refit whenever the stage really changes size - the panel sliding in or
+   * out, the window resizing, full screen coming or going.
+   *
+   * This replaced a fixed 260 ms timer after each open or close, which
+   * assumed the slide animation would be over by then. It is not guaranteed
+   * to be: a busy or backgrounded window runs timers while transitions stall,
+   * and the type was then fitted to the wide stage and overflowed the narrow
+   * one - the translation ran off the bottom under the caption. Measuring
+   * when the size has stopped changing has no such assumption to break. */
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => {
+      if (!on) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => layout(), 90);
+    }).observe(stageInner);
+  } else {
+    window.addEventListener("resize", () => {
+      if (!on) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => layout(), 120);
+    });
+  }
 
   /* --- first paint of the panel -------------------------------------------- */
   body.append(panes.lines, panes.banis, panes.search, panes.recent, panes.look);
