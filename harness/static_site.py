@@ -106,7 +106,7 @@ def build_static(out_dir: Path | None = None, include_text: bool = True,
         raise SystemExit("app/index.html is missing the STATIC_CONFIG marker")
     html = html.replace(
         marker,
-        '<script>window.GURBANI_STATIC = {base: "data/"};</script>')
+        '<script>window.GURBANI_STATIC = {base: "data/", corpus: "__CORPUS__"};</script>')
     (out / "index.html").write_text(html, encoding="utf-8")
 
     # The stylesheets and ES modules ship as they are - no bundling, so what
@@ -232,6 +232,14 @@ def build_static(out_dir: Path | None = None, include_text: bool = True,
     print(f"  packs/               {offline['bytes'] / 1e6:,.1f} MB in "
           f"{len(offline['packs'])} packs, ~{offline['gz'] / 1e6:,.1f} MB to download "
           f"(corpus {offline['version']})")
+
+    # The page asks for every corpus file with this version on the URL (see
+    # data.js), so a rebuilt corpus can never be answered from a browser's
+    # year-long copy of the last one. It is only known now, once the packs
+    # are hashed, so it is filled into the page written in step 1.
+    page = out / "index.html"
+    page.write_text(page.read_text(encoding="utf-8")
+                    .replace("__CORPUS__", offline["version"]), encoding="utf-8")
 
     # -- 8. a README so the published repo explains itself ----------------
     (out / "README.md").write_text(f"""# GurbaniSearch

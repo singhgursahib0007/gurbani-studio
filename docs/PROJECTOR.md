@@ -40,7 +40,7 @@ all of them advance.
 | `B` | Blank the screen |
 | `S` | Show or hide the panel |
 | `1` – `5` | Lines · Banis · Search · Recent · Look |
-| `/` or `⌘K` | Jump to search |
+| `/` or `⌘K` | Jump to search, with what was typed selected |
 | `+` `−` | Text size |
 | `L` | Larivaar |
 | `F` | Browser full screen |
@@ -112,7 +112,13 @@ The areas are drawn by CSS and clicks are hit-tested against those same
 rectangles, so there is one definition of where they are, not two that could
 drift apart.
 
-**The control bar moved because of this.** It used to sit in the bottom-left
+**The control bar is off by default.** Previous, next, blank and leave used to
+surface over the Gurbani every time the mouse was touched. Every one of them
+is also a key (`←` `→` `B` `Esc`), and with click areas the mouse already
+changes lines, so the bar was mostly a distraction. **Look → On screen →
+Buttons at the top** brings it back.
+
+**The control bar moved because of the click areas.** It used to sit in the bottom-left
 corner — inside "previous". A click aimed at going back landed on its Blank
 or Leave button instead, so the screen went dark or projector mode closed. It
 now sits at the top centre of the stage, a dead zone in the default layout. A
@@ -162,12 +168,25 @@ shows the Gurmukhi shape with the Latin letter that types it in the corner.
 Picking a result loads that shabad **at the line searched for** — not at line
 one.
 
+`3`, `/` or a click on the tab selects whatever is already in the field, so
+the next search is simply typed over the last one. A **×** in the field clears
+it when there is something to clear. Not sure of a letter? Type `_` or `-` in
+its place, or press **_ any** — see
+[GURMUKHI](GURMUKHI.md#a-letter-you-are-not-sure-of-_-or--).
+
 <img alt="The Search tab: the typed letters echoed in Gurmukhi, one result, and the Gurmukhi keyboard along the bottom with the Latin letter that types each key in its corner" src="assets/projector-search.png">
 
 **Recent** — everything opened in the last 24 hours, newest first, with how
 long ago. Long enough to cover a diwan and the drive home; short enough that
 it stays a working set rather than an archive. Re-opening something moves it
 up rather than adding a duplicate, because the same shabad comes back.
+
+A shabad found by search is listed **by the line that was searched for**, and
+opens at that line again — that is the line the operator remembers it by,
+not the raag heading or the first line. Opening it later without a line in
+mind (from the reader, say) keeps the searched line. Entering and leaving
+projector mode records nothing: putting the reader's shabad back on the stage
+used to re-record it, which lifted it above what had been opened after it.
 
 **Look** — five palettes chosen for a lamp rather than a monitor, plus a
 colour picker for each of the two colours; the **Gurmukhi font** (Gurbani Akhar Heavy by

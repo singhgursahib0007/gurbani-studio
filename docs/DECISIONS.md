@@ -268,6 +268,17 @@ the top centre, and the test now sweeps every point of both areas for buttons.
 
 ## Gurbani Akhar as the default
 
+**"The font is missing on many shabads."** After the switch it showed on some
+shabads and not others, and the ones without it were exactly the ones opened
+before the change. Two caches were serving copies with no Gurbani Akhar
+spelling in them. `/data` is sent as immutable for a year, but the file names
+never change. And the service worker answered from the oldest offline
+download first. Fresh test profiles have neither, which is why every check
+passed. Corpus files are now asked for with the corpus version on the URL, and
+the worker prefers the download of that version — see
+[DEPLOY](DEPLOY.md#vercel) and [OFFLINE](OFFLINE.md#versioned-by-the-texts-not-by-the-build).
+The test now plants a stale old download first, and fails if it is drawn.
+
 **A legacy font as the default face.** SikhiToTheMax's Gurbani Akhar Heavy was
 made the default at the user's request, knowing it is not a Unicode font and
 carries no licence. The cost is a second encoding everywhere scripture is

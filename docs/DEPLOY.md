@@ -39,9 +39,17 @@ died a third of the way through with `api-upload-free`. The flag sends one
 tarball instead of thirteen thousand PUTs, which is both allowed and far
 faster. Anything that ships a JSON file per shabad will hit this.
 
-`vercel.json` sets a year-long immutable cache on `/data` and `/fonts` (their
-contents only change when the corpus is rebuilt) and no-cache on `sw.js` (a
-cached service worker cannot ship its own replacement). It is written into
+`vercel.json` sets a year-long immutable cache on `/data` and `/fonts`, no-cache
+on `data/meta.json` and `data/offline.json`, and no-cache on `sw.js` (a cached
+service worker cannot ship its own replacement).
+
+**Immutable is only safe because the URLs are versioned.** The file names do
+not change when the corpus is rebuilt, so the page asks for every corpus file
+with the corpus version on the end — `shabads/5/2600.json?v=f5fb11a0ff41`. The
+build writes that version into `index.html` as `GURBANI_STATIC.corpus`. Before
+this, a browser that had opened a shabad kept that copy for a year: when the
+build began carrying the Gurbani Akhar spelling of each line, every shabad
+opened before the change stayed in the fallback face. It is written into
 `site/` by the static build rather than kept beside it, because the build
 directory is what gets uploaded. GitHub Pages ignores the file entirely, so
 one build serves both hosts.
@@ -65,7 +73,7 @@ bani catalogue is instant on a cold visit.
 ## Choosing what to publish
 
 The database keeps all eleven translation streams; the published build carries
-three. Two of the eleven are [near-duplicates](DATASET.md#translations-one-row-per-line-per-translator) — `pu.bdb` matches `pu.ss` on
+three. Two of the eleven are [near-duplicates](DATASET.md#translations--one-row-per-line-per-translator) — `pu.bdb` matches `pu.ss` on
 99.2% of lines, `en.ssk` matches `en.bdb` on 92.7%.
 
 ```bash

@@ -136,9 +136,13 @@ class Api:
         if mode in ("first-letters", "first-letters-anywhere", "main-letters"):
             # Accept the query typed either as ASCII font characters or as
             # Unicode Gurmukhi letters; both fold to the ASCII form we index.
-            key = q if is_ascii_query(q) else unicode_query_to_ascii(q)
-            key = "".join(ch for ch in key if ch in SEARCHABLE_CHARS)
-            if not key:
+            # "_" or "-" stands for one letter the searcher is unsure of (the
+            # same rule as WILD in js/gurmukhi.js); GLOB's "?" is exactly that.
+            q_wild = q.replace("-", "_")
+            key = (q_wild if is_ascii_query(q_wild.replace("_", ""))
+                   else unicode_query_to_ascii(q_wild))
+            key = "".join(ch for ch in key if ch in SEARCHABLE_CHARS or ch == "_")
+            if not key.replace("_", ""):
                 return {"mode": mode, "query": q, "count": 0, "results": [],
                         "note": "no Gurmukhi letters in that query"}
             # GLOB, not LIKE. SQLite's LIKE is case-insensitive for ASCII,
@@ -151,7 +155,7 @@ class Api:
                 where.append("v.main_letters GLOB ?")
                 params.append(f"*{_glob_escape(q)}*")
             else:
-                esc = _glob_escape(key)
+                esc = _glob_escape(key).replace("_", "?")
                 pattern = f"{esc}*" if mode == "first-letters" else f"*{esc}*"
                 where.append("v.first_letters_ascii GLOB ?")
                 params.append(pattern)

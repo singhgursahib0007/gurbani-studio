@@ -78,16 +78,22 @@ protects it.
 
 ### Versioned by the texts, not by the build
 
-The cache is named for a hash of the packs' hashes: `gurbani-studio-data-78e9b9443fc9`.
+The cache is named for a hash of the packs' hashes: `gurbani-studio-data-f5fb11a0ff41`.
 It changes when the texts change and not otherwise — two separate builds of
 the same corpus give the same version — so deploying new CSS does not ask
 anyone to download 100 MB again.
 
 When the texts *do* change, Settings says an update is available, and **the
-old copy keeps working until the new one is complete**. During an update there
-are two caches; the service worker reads them in creation order, so the older,
-complete one answers first. Only when the new one is counted and marked is the
-old one deleted.
+old copy keeps working until the new one is complete** — but only as a
+fallback. The page puts the corpus version on every data URL (`?v=`), and the
+service worker answers from the copy *of that version* first, then from the
+network, and from an older copy only when the network fails. Only when the new
+copy is counted and marked is the old one deleted.
+
+It used to answer from whichever copy was oldest, first. That kept anyone who
+had downloaded before the Gurbani Akhar change reading the old texts — which
+have no Gurbani Akhar spelling, so every shabad came up in the fallback face —
+until they happened to press Update.
 
 ### A laptop that sleeps stops downloading
 
@@ -109,7 +115,7 @@ Search says it needs its index.
 | A page navigation | network, falling back to the cached shell |
 | `data/packs/*`, `data/offline.json` | network only — the page stores these itself; letting them through the worker would store every pack twice |
 | `data/meta.json` | the shell cache, refreshed each deploy |
-| any other `data/…` | the offline copy if it holds it, else as before |
+| any other `data/…` | the offline copy of this corpus version; else the network; else an older offline copy |
 | everything else | the shell cache, revalidated in the background |
 
 On activate, the worker deletes **only its own old shell caches**. Not the

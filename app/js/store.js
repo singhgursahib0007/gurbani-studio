@@ -66,6 +66,7 @@ export const DEFAULTS = Object.freeze({
   projClickLayout: "corners",// corners: bottom-left back, bottom-right next
                              // sides:   left third back, the rest next
   projClickHint: true,       // a faint ‹ › where the pointer is, and a pulse on click
+  projBar: false,            // the ↑ ↓ ◐ ✕ buttons at the top, on pointer move
   projSideOpen: true,
   projSideWidth: 400,
   projTab: "lines",
@@ -163,6 +164,15 @@ export const store = {
   pushHistory(entry) {
     const key = `${entry.type}:${entry.id}`;
     const now = Date.now();
+    /* Opened again without a line in mind - from a bani list, or handed back
+       by the projector - keeps the line it was found by. The entry is named
+       by the searched line; losing it to the shabad's first line the next
+       time it is touched would make Recent forget what was looked for. */
+    const had = (state.history || []).find((h) => h.key === key);
+    if (entry.focusLine == null && had && had.focusLine != null) {
+      entry = { ...entry, focusLine: had.focusLine,
+                gurmukhi: had.gurmukhi, gurmukhiAscii: had.gurmukhiAscii };
+    }
     const next = [
       { ...entry, key, at: now },
       ...(state.history || []).filter(

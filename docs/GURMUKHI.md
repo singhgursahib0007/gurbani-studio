@@ -40,6 +40,27 @@ would take the sihari in `isr` as the first letter of ਸਿਰ.
 
 Three details settled it, and each was measured rather than assumed.
 
+### A letter you are not sure of: `_` or `-`
+
+Some words open with a letter that is easy to misremember — ਸ or ਸ਼, ਦ or ਧ,
+ੳ or ਅ — and one wrong guess finds nothing. Type `_` in its place (or `-`,
+the same key without Shift) and any one letter matches there: `jm_Aq` finds
+the six lines whose letters are ਜ ਮ, anything, ਅ ਤ, including the `jmTAq`
+one. Both fold to `_`, which is what the field shows: ਜਮ_ਅਤ. Neither
+character occurs in the index, so neither can be mistaken for a letter.
+
+Plain letters are still found with one `indexOf` over the index string. A
+query with a wildcard becomes a regular expression in which `_` is
+`[^\n]` — any letter, but never the line break, so it cannot reach into the
+next line. A query needs at least one real letter; `__` would match
+everything. Under `harness serve` the same query goes to SQLite, where
+GLOB's own `?` is exactly this wildcard. The projector's on-screen keyboard
+has an **_ any** key for it.
+
+A line is now listed once however many times its letters match. Stepping on
+by one character after each match used to count `kkk` twice for `kk`; the
+scan now moves on to the next line instead.
+
 ### Independent vowels fold to their carrier
 
 Unicode has single codepoints for ਆ ਇ ਈ ਉ ਊ ਏ ਐ ਓ ਔ. The ASCII font writes

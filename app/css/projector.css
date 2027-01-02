@@ -276,6 +276,12 @@ html.projecting, html.projecting body { overflow: hidden; }
   font-size: var(--t-body); letter-spacing: 0;
 }
 .pj-field input::-webkit-search-cancel-button { display: none; }
+/* Our own clear button, not the browser's: the same on every browser, big
+   enough to hit, and only there when there is something to clear. */
+.pj-field .pj-clear { opacity: 0.6; }
+.pj-field .pj-clear:hover { opacity: 1; }
+.pj-field .pj-clear svg { width: 13px; height: 13px; }
+.pj-field .pj-clear[hidden] { display: none; }
 
 .pj-meta {
   flex: none; padding: 0 var(--s-4) var(--s-2);
@@ -543,6 +549,8 @@ html.projecting, html.projecting body { overflow: hidden; }
   pointer-events: none;
 }
 .proj.side-closed .pj-bar { left: 50%; }
+/* Off unless switched on in Look → On screen. */
+.proj:not(.bar-on) .pj-bar { display: none; }
 .proj.live .pj-bar { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {

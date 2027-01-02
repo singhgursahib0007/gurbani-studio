@@ -84,13 +84,39 @@ const DATA_PREFIX = "gurbani-studio-data-";
  * second time in the shell cache - another 100 MB for nothing. */
 const PASS_THROUGH = /\/data\/(packs\/|offline\.json$)/;
 
-async function fromOfflineCopy(req) {
+async function fromOfflineCopy(req, version) {
   for (const name of await caches.keys()) {
     if (!name.startsWith(DATA_PREFIX)) continue;
+    if (version && name !== DATA_PREFIX + version) continue;
     const hit = await (await caches.open(name)).match(req, { ignoreSearch: true });
     if (hit) return hit;
   }
   return null;
+}
+
+/* Which offline copy may answer.
+ *
+ * The page puts the corpus version on every data URL (?v=, see data.js).
+ * A copy of that version answers at once. A copy of an older version is
+ * only a fallback for when the network fails: answering from it first meant
+ * that anyone who had downloaded before the texts changed kept reading the
+ * old texts - no Gurbani Akhar spelling, so the fallback face - until they
+ * thought to press Update. Requests without a version (an older page still
+ * open) behave as before. */
+async function fromData(req, big) {
+  const v = new URL(req.url).searchParams.get("v");
+  const exact = await fromOfflineCopy(req, v);
+  if (exact) return exact;
+  if (!v) return fromShell(req, big);
+  try {
+    const res = await fromShell(req, big);
+    if (res.ok) return res;
+    return (await fromOfflineCopy(req, null)) || res;
+  } catch {
+    const old = await fromOfflineCopy(req, null);
+    if (old) return old;
+    throw new Error("offline and not downloaded");
+  }
 }
 
 self.addEventListener("install", (event) => {
@@ -149,11 +175,11 @@ self.addEventListener("fetch", (event) => {
 
   if (PASS_THROUGH.test(url.pathname)) return;
 
-  // Anything the offline copy holds is served from it: immutable for this
-  // corpus version, so there is nothing to revalidate.
+  // Anything the offline copy of this corpus holds is served from it:
+  // immutable for that version, so there is nothing to revalidate.
   if (url.pathname.includes("/data/") && !url.pathname.endsWith("/meta.json")) {
     event.respondWith(
-      fromOfflineCopy(req).then((hit) => hit || fromShell(req, BIG.test(url.pathname))),
+      fromData(req, BIG.test(url.pathname)),
     );
     return;
   }

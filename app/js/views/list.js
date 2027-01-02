@@ -10,7 +10,7 @@ import { el, clear, iconBtn, popover, popItem, emptyState, toast, MOD } from "..
 import { Icons } from "../icons.js";
 import { store } from "../store.js";
 import { getMeta, search as runSearch, loadIndex, indexReady, getShabad } from "../data.js";
-import { KB_ROWS, A2U, LETTER_NAMES, toGurmukhi, toAscii } from "../gurmukhi.js";
+import { KB_ROWS, A2U, LETTER_NAMES, toGurmukhi, toAscii, realLetters } from "../gurmukhi.js";
 import { BANI_INFO, GROUPS, baniName, baniGroup } from "../banis-info.js";
 import { setGur } from "../script.js";
 
@@ -131,7 +131,7 @@ export function listPane({ onOpen, onToggleSidebar }) {
         letters ? el("span.gur", { text: toGurmukhi(letters) }) : el("span"),
         el("span", { text: letters ? `typed as ${letters}` : "letters appear here" }),
       );
-      if (letters.length < MIN_LETTERS) {
+      if (letters.length < MIN_LETTERS || !realLetters(letters)) {
         items = []; selected = -1;
         meta.textContent = "";
         clear(scroll);
@@ -306,7 +306,8 @@ export function listPane({ onOpen, onToggleSidebar }) {
       el("div", { html: Icons.keyboard }),
       el("h3", { text: "Type the first letter of each word" }),
       el("p", { text: "On this keyboard the letters are Latin: j k r for ਜ ਕ ਰ. " +
-                      "Two letters is enough to start." }),
+                      "Two letters is enough to start. Not sure of one? " +
+                      "Type _ or - in its place and any letter matches there." }),
       el("div", { style: { display: "flex", gap: "6px", alignItems: "center",
                            marginTop: "8px" } }, [
         el("span.kbd", { text: "j" }), el("span.kbd", { text: "m" }),
