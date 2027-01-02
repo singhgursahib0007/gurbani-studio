@@ -72,6 +72,21 @@ export function identifyingLine(record) {
 export const nameLine = (record) => identifyingLine(record)?.gurmukhi || "";
 export const nameLineAscii = (record) => identifyingLine(record)?.ascii || "";
 
+/**
+ * What a history entry shows for a record: the line it was opened at when
+ * there is one - the line that was searched for, which is what the operator
+ * remembers it by - and otherwise the bani's name or the shabad's first line.
+ */
+export function historyLine(record, focusLine) {
+  const hit = focusLine != null && record.lines.find((l) => l.key === focusLine);
+  if (hit) return { gurmukhi: hit.gurmukhi, gurmukhiAscii: hit.ascii || "", focusLine };
+  return {
+    gurmukhi: record.gurTitle || nameLine(record),
+    gurmukhiAscii: record.gurTitleAscii || nameLineAscii(record),
+    focusLine: null,
+  };
+}
+
 /** Fetch and shape in one step. Both fetches are already cached upstream. */
 export async function loadRecord({ type, id }) {
   return type === "bani"

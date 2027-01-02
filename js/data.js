@@ -15,6 +15,19 @@
 const STATIC = window.GURBANI_STATIC || null;
 const BASE = STATIC ? STATIC.base : null;
 
+/* Every corpus file is asked for with the corpus version on the end.
+ *
+ * The host tells browsers to keep /data/ for a year without asking again,
+ * which is right for text that never changes - but the file names do not
+ * change when the corpus is rebuilt. When the build started carrying the
+ * Gurbani Akhar spelling of each line, every shabad a browser had already
+ * opened kept its old copy, without it, and was drawn in the fallback face:
+ * "the font is missing on many shabads", and exactly the ones that had been
+ * opened before. A new version is a new URL, so it cannot be answered from
+ * an old copy. The service worker reads the same `v` to pick the matching
+ * offline download (sw.js). */
+const V = STATIC && STATIC.corpus ? `?v=${STATIC.corpus}` : "";
+
 let meta = null;
 const shabadCache = new Map();
 const baniCache = new Map();
@@ -22,7 +35,7 @@ const baniCache = new Map();
 /* ---------------------------------------------------------------- meta -- */
 export async function getMeta() {
   if (meta) return meta;
-  const url = STATIC ? `${BASE}meta.json` : "/api/meta";
+  const url = STATIC ? `${BASE}meta.json${V}` : "/api/meta";
   meta = await (await fetch(url)).json();
   meta._writer = Object.fromEntries(
     (meta.writers || []).map((w) => [w.writer_id, w.english]));
@@ -53,7 +66,7 @@ export async function loadIndex(onProgress) {
   if (idx.ready) return;
   if (!STATIC) { idx.ready = true; return; }   // the API does the searching
 
-  const res = await fetch(`${BASE}lines.tsv`);
+  const res = await fetch(`${BASE}lines.tsv${V}`);
   const expected = (meta && meta.index_bytes) || 17_500_000;
   let text;
 
@@ -156,28 +169,56 @@ function readRow(i) {
 export function searchLetters(query, { mode = "anywhere", limit = 200 } = {}) {
   if (!idx.ready || !query) return { total: 0, rows: [], mode };
 
-  const needle = mode === "start" ? "\n" + query : query;
+  const find = finder(query, mode);
+  const blob = idx.flBlob;
   const rows = [];
   let total = 0;
   let at = 0;
 
   for (;;) {
-    const hit = idx.flBlob.indexOf(needle, at);
+    const hit = find(at);
     if (hit === -1) break;
+    const from = mode === "start" ? hit + 1 : hit;   // start mode matched the "\n"
+    const row = rowAtFlOffset(from);
     total++;
     if (rows.length < limit) {
-      const row = readRow(rowAtFlOffset(mode === "start" ? hit + 1 : hit));
-      row.matchAt = mode === "start"
-        ? 0
-        : hit - idx.flStart[rowAtFlOffset(hit)];
-      rows.push(row);
+      const r = readRow(row);
+      r.matchAt = from - idx.flStart[row];
+      rows.push(r);
     }
-    at = hit + 1;
+    // On to the next line. Stepping one character instead counted a line
+    // twice when its letters matched in two places - "kk" in "kkk".
+    const eol = blob.indexOf("\n", from);
+    if (eol === -1) break;
+    at = eol;
     // Enough to know "hundreds"; counting every one of 9,000 matches while
     // someone is still typing is wasted work.
     if (total > 2000) break;
   }
   return { total, rows, mode, capped: total > 2000 };
+}
+
+/* Where the next match starts, at or after `from`, or -1.
+ *
+ * Plain letters use indexOf, which is native and the common case. A query
+ * with a wildcard (see WILD in gurmukhi.js) becomes a regular expression in
+ * which "_" is any one letter - but never the "\n" between lines, so a
+ * wildcard cannot reach across into the next one. */
+function finder(query, mode) {
+  const blob = idx.flBlob;
+  if (!query.includes("_")) {
+    const needle = mode === "start" ? "\n" + query : query;
+    return (from) => blob.indexOf(needle, from);
+  }
+  const body = [...query]
+    .map((c) => (c === "_" ? "[^\\n]" : c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+    .join("");
+  const re = new RegExp(mode === "start" ? "\\n" + body : body, "g");
+  return (from) => {
+    re.lastIndex = from;
+    const m = re.exec(blob);
+    return m ? m.index : -1;
+  };
 }
 
 /**
@@ -219,7 +260,7 @@ export async function search(query, { mode = "anywhere", limit = 200 } = {}) {
 export async function getShabad(id) {
   if (shabadCache.has(id)) return shabadCache.get(id);
   const url = STATIC
-    ? `${BASE}shabads/${Math.floor(id / 500)}/${id}.json`
+    ? `${BASE}shabads/${Math.floor(id / 500)}/${id}.json${V}`
     : `/api/shabad/${id}`;
   const data = await (await fetch(url)).json();
   shabadCache.set(id, data);
@@ -228,7 +269,7 @@ export async function getShabad(id) {
 
 export async function getBani(id) {
   if (baniCache.has(id)) return baniCache.get(id);
-  const url = STATIC ? `${BASE}banis/${id}.json` : `/api/bani/${id}`;
+  const url = STATIC ? `${BASE}banis/${id}.json${V}` : `/api/bani/${id}`;
   const data = await (await fetch(url)).json();
   baniCache.set(id, data);
   return data;

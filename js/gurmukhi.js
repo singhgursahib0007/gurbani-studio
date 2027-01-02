@@ -38,8 +38,19 @@ const VOWEL_TO_ASCII = {
   "ਏ": "e", "ਐ": "A", "ਓ": "E", "ਔ": "A",
 };
 
-const FOLD = { ...U2A, ...VOWEL_TO_ASCII };
-const VALID = new Set(Object.keys(A2U));
+/* A letter you are not sure of. Some words open with a letter that is easy to
+ * misremember - ਸ or ਸ਼, ਦ or ਧ, ੳ or ਅ - and one wrong guess finds nothing.
+ * Type _ (or -, the same key without Shift) in its place and any one letter
+ * matches there. Neither character occurs in the index, so it cannot collide
+ * with a real letter. Both fold to "_", which is what the field then shows. */
+export const WILD = "_";
+export const isWild = (ch) => ch === WILD;
+
+const FOLD = { ...U2A, ...VOWEL_TO_ASCII, "-": WILD, "–": WILD, "—": WILD };
+const VALID = new Set([...Object.keys(A2U), WILD]);
+
+/** How many real letters a query has - wildcards do not count. */
+export const realLetters = (ascii) => [...(ascii || "")].filter((c) => c !== WILD).length;
 
 /** Render an ASCII first-letter string as Gurmukhi, for display. */
 export const toGurmukhi = (ascii) =>

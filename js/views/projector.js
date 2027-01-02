@@ -27,11 +27,11 @@
 import { el, clear, iconBtn } from "../ui.js";
 import { Icons } from "../icons.js";
 import { store, PROJ_PRESETS, WEIGHTS, FONTS, isDarkColour, fontVars } from "../store.js";
-import { loadRecord, nameLine, nameLineAscii } from "../record.js";
+import { loadRecord, historyLine } from "../record.js";
 import { setGur, fontSample } from "../script.js";
 import { search as runSearch, loadIndex, indexReady, getMeta } from "../data.js";
 import { baniName } from "../banis-info.js";
-import { KB_ROWS, A2U, LETTER_NAMES, toGurmukhi, toAscii } from "../gurmukhi.js";
+import { KB_ROWS, A2U, LETTER_NAMES, toGurmukhi, toAscii, realLetters, WILD } from "../gurmukhi.js";
 import { offlinePanel } from "./offline-panel.js";
 
 const MIN_LETTERS = 2;
@@ -114,7 +114,10 @@ export function projectorView({ onExit } = {}) {
                          () => setSide(root.classList.contains("side-closed")),
                          "pj-pull");
 
-  /* --- the bar that is only there when the pointer moves ------------------ */
+  /* --- the bar that is only there when the pointer moves ------------------
+     Off unless asked for in Look → On screen. Everything on it is also a key
+     (← → B Esc) and a click, and a row of buttons surfacing over the Gurbani
+     each time the mouse is touched was more distraction than help. */
   const bar = el("div.pj-bar", {}, [
     iconBtn("arrowUp", "Previous line  ·  ←", () => step(-1), "pj-ib"),
     iconBtn("arrowDown", "Next line  ·  →", () => step(1), "pj-ib"),
@@ -157,6 +160,7 @@ export function projectorView({ onExit } = {}) {
     root.setAttribute("aria-hidden", "false");
     document.documentElement.classList.add("projecting");
     paintColours();
+    applyBar();
     drawLines(); drawRecent(); drawBanis();   // in the reader's current face
     setSide(store.get("projSideOpen"), { silent: true });
     setTab(store.get("projTab") || "lines", { silent: true });
@@ -175,7 +179,7 @@ export function projectorView({ onExit } = {}) {
        catch up on its own. */
     document.documentElement.requestFullscreen?.().catch(() => {});
 
-    if (target) await open(target);
+    if (target) await open(target, { remember: false });
     else if (!record) drawIdle();
     else { layout(); showLine(at); }
   }
@@ -194,7 +198,10 @@ export function projectorView({ onExit } = {}) {
   /*  what is on the stage                                                   */
   /* ====================================================================== */
 
-  async function open(target) {
+  /* `remember: false` is for putting back what was already on screen - the
+     reader's shabad when the projector opens. It is already in Recent, and
+     recording it again moved it above what was opened after it. */
+  async function open(target, { remember = true } = {}) {
     const next = { type: target.type, id: target.id };
     let loaded;
     try {
@@ -211,11 +218,10 @@ export function projectorView({ onExit } = {}) {
     what = next;
     record = loaded;
 
-    store.pushHistory({
+    if (remember) store.pushHistory({
       type: what.type, id: what.id, title: record.title,
       subtitle: record.subtitle || null,
-      gurmukhi: record.gurTitle || nameLine(record),
-      gurmukhiAscii: record.gurTitleAscii || nameLineAscii(record),
+      ...historyLine(record, target.focusLine),
     });
 
     const i = target.focusLine != null
@@ -394,7 +400,9 @@ export function projectorView({ onExit } = {}) {
     [...tabStrip.children].forEach((b) =>
       b.setAttribute("aria-selected", String(b.dataset.tab === id)));
     Object.entries(panes).forEach(([k, node]) => { node.hidden = k !== id; });
-    if (id === "search" && !silent) setTimeout(() => qInput.focus({ preventScroll: true }), 30);
+    /* Everything already typed is selected, so the next search is just typed
+       over the last one - no clearing first. */
+    if (id === "search" && !silent) setTimeout(focusQuery, 30);
     if (id === "recent") drawRecent();
     if (id === "banis") drawBanis();
     if (id === "lines") markCurrentLine();
@@ -503,11 +511,21 @@ export function projectorView({ onExit } = {}) {
   const qKeys = el("div.pj-keys");
   const kbToggle = iconBtn("keyboard", "Show or hide the keyboard",
                            () => { store.toggle("projKeyboard"); drawKeys(); }, "pj-ib");
+  const qClear = iconBtn("xmark", "Clear the search", () => {
+    qInput.value = ""; runQuery(); qInput.focus({ preventScroll: true });
+  }, "pj-ib pj-clear");
+  qClear.hidden = true;
+
+  function focusQuery() {
+    qInput.focus({ preventScroll: true });
+    qInput.select();
+  }
 
   panes.search = el("div.pj-pane.pj-pane-search", {}, [
     el("div.pj-field", {}, [
       el("span.pj-field-icon", { html: Icons.search }),
       qInput,
+      qClear,
       kbToggle,
     ]),
     qMeta, qResults, qKeys,
@@ -533,12 +551,14 @@ export function projectorView({ onExit } = {}) {
   async function runQuery() {
     const mine = ++qToken;
     const letters = toAscii(qInput.value);
+    qClear.hidden = !qInput.value;
 
-    if (letters.length < MIN_LETTERS) {
+    if (letters.length < MIN_LETTERS || !realLetters(letters)) {
       qMeta.textContent = "";
       clear(qResults);
       qResults.append(el("div.pj-empty", {
-        text: "Two letters is enough to start.",
+        text: "Two letters is enough to start. Not sure of one? " +
+              "Type _ or - in its place and any letter matches there.",
       }));
       return;
     }
@@ -642,7 +662,11 @@ export function projectorView({ onExit } = {}) {
       title: "Clear",
       onclick: () => { qInput.value = ""; runQuery(); qInput.focus({ preventScroll: true }); },
     }, [el("span.pj-key-a", { text: "clear" })]);
-    qKeys.append(grid, el("div.pj-keys-row", {}, [back, clr]));
+    const any = el("button.pj-key.pj-key-wide", {
+      title: "Any one letter - for a letter you are not sure of",
+      onclick: () => { qInput.value += WILD; normaliseField(); runQuery(); qInput.focus({ preventScroll: true }); },
+    }, [el("span.pj-key-a", { text: "_ any" })]);
+    qKeys.append(grid, el("div.pj-keys-row", {}, [any, back, clr]));
   }
 
   /* --- Recent ------------------------------------------------------------- */
@@ -781,6 +805,14 @@ export function projectorView({ onExit } = {}) {
       toggle("Punjabi translation", "projPa"),
       toggle("Larivaar", "projLarivaar"),
       toggle("Caption at the foot", "projCaption"),
+    );
+
+    pane.append(el("div.pj-group-title", { text: "On screen" }));
+    pane.append(
+      toggle("Buttons at the top", "projBar", (v) => { applyBar(); if (v) wake(); }),
+      el("div.pj-note", { text:
+        "Previous, next, blank and leave, shown for a moment when the mouse moves. " +
+        "Off, the keys do the same: ← → B and Esc." }),
     );
 
     /* Mouse. Clicking the stage moves between lines, for an operator with a
@@ -972,7 +1004,7 @@ export function projectorView({ onExit } = {}) {
     if (k === "b") { e.preventDefault(); toggleBlank(); return true; }
     if (k === "s") { e.preventDefault(); setSide(root.classList.contains("side-closed")); return true; }
     if (k === "l") { e.preventDefault(); store.toggle("projLarivaar"); layout(); showLine(at); buildLook(); return true; }
-    if (k === "/") { e.preventDefault(); setTab("search"); qInput.focus({ preventScroll: true }); return true; }
+    if (k === "/") { e.preventDefault(); setTab("search"); focusQuery(); return true; }
     if (k === "f") {
       e.preventDefault();
       if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -1025,6 +1057,8 @@ export function projectorView({ onExit } = {}) {
     }
     return null;
   }
+
+  function applyBar() { root.classList.toggle("bar-on", !!store.get("projBar")); }
 
   function applyMouse() {
     root.dataset.clicks = store.get("projClickNav") ? store.get("projClickLayout") : "off";

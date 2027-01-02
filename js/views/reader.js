@@ -12,7 +12,7 @@
 import { el, clear, iconBtn, toast, contextMenu } from "../ui.js";
 import { Icons } from "../icons.js";
 import { store } from "../store.js";
-import { identifyingLine, loadRecord, nameLine, nameLineAscii } from "../record.js";
+import { identifyingLine, loadRecord, historyLine } from "../record.js";
 import { setGur } from "../script.js";
 
 export function readerPane({ onSaveChanged, onToggleList, onImmersive, onProject }) {
@@ -91,9 +91,7 @@ export function readerPane({ onSaveChanged, onToggleList, onImmersive, onProject
     store.pushHistory({
       type, id, title: record.title,
       subtitle: record.subtitle || null,
-      gurmukhi: record.gurTitle || nameLine(record),
-      gurmukhiAscii: record.gurTitleAscii || nameLineAscii(record),
-      focusLine,
+      ...historyLine(record, focusLine),
     });
     render();
     updateSaveBtn();
